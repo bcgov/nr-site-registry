@@ -14,9 +14,7 @@ const trimPart = (value?: string | null): string =>
  * Builds a readable site address from populated components only.
  * Blank fields are omitted (no empty gaps).
  */
-export function formatSiteAddress(
-  site?: SiteAddressParts | null,
-): string {
+export function formatSiteAddress(site?: SiteAddressParts | null): string {
   if (!site) {
     return '';
   }
@@ -35,5 +33,7 @@ export function formatSiteAddress(
     .filter((part) => part.length > 0)
     .join(', ');
 
-  return [...addressLines, locality].filter((part) => part.length > 0).join(', ');
+  return [...addressLines, locality]
+    .filter((part) => part.length > 0)
+    .join(', ');
 }

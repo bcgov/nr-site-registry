@@ -57,4 +57,28 @@ describe('formatSiteAddress', () => {
       }),
     ).toBe('10 First Ave, Suite 5, Nanaimo, V9R 1A1');
   });
+
+  it('omits standalone N/A or NA placeholders in any address field', () => {
+    expect(
+      formatSiteAddress({
+        addrLine_1: '5433 ARGYLE STREET',
+        addrLine_2: 'N/A',
+        addrLine_3: 'na',
+        city: 'PORT ALBERNI',
+        provState: 'BC',
+        postalCode: 'N/A',
+      }),
+    ).toBe('5433 ARGYLE STREET, PORT ALBERNI, BC');
+  });
+
+  it('omits city when it is only N/A', () => {
+    expect(
+      formatSiteAddress({
+        addrLine_1: '100 Main St',
+        city: 'N.A.',
+        provState: 'BC',
+        postalCode: 'NA',
+      }),
+    ).toBe('100 Main St, BC');
+  });
 });

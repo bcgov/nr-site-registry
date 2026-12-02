@@ -1,0 +1,60 @@
+import { formatSiteAddress } from './formatSiteAddress';
+
+describe('formatSiteAddress', () => {
+  it('returns empty string when site is missing', () => {
+    expect(formatSiteAddress(null)).toBe('');
+    expect(formatSiteAddress(undefined)).toBe('');
+  });
+
+  it('includes only populated address components', () => {
+    expect(
+      formatSiteAddress({
+        addrLine_1: '100 Main St',
+        addrLine_2: '',
+        addrLine_3: null,
+        city: 'Victoria',
+        provState: 'BC',
+        postalCode: 'V8W 1A1',
+      }),
+    ).toBe('100 Main St, Victoria, BC V8W 1A1');
+  });
+
+  it('retains address lines 2 and 3 when present (Site 1724 style)', () => {
+    expect(
+      formatSiteAddress({
+        addrLine_1: '1724 Harbour Rd',
+        addrLine_2: 'Building B',
+        addrLine_3: '',
+        city: 'Victoria',
+        provState: 'BC',
+        postalCode: 'V8V 2W2',
+      }),
+    ).toBe('1724 Harbour Rd, Building B, Victoria, BC V8V 2W2');
+  });
+
+  it('formats multi-line addresses with city, province, and postal code', () => {
+    expect(
+      formatSiteAddress({
+        addrLine_1: 'Line 1',
+        addrLine_2: 'Line 2',
+        addrLine_3: 'Line 3',
+        city: 'Vancouver',
+        provState: 'BC',
+        postalCode: 'V6B 1A1',
+      }),
+    ).toBe('Line 1, Line 2, Line 3, Vancouver, BC V6B 1A1');
+  });
+
+  it('trims whitespace and omits blank parts without extra spacing', () => {
+    expect(
+      formatSiteAddress({
+        addrLine_1: '  10 First Ave  ',
+        addrLine_2: '   ',
+        addrLine_3: 'Suite 5',
+        city: ' Nanaimo ',
+        provState: '',
+        postalCode: 'V9R 1A1',
+      }),
+    ).toBe('10 First Ave, Suite 5, Nanaimo, V9R 1A1');
+  });
+});

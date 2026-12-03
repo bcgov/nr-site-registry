@@ -72,6 +72,34 @@ describe('CsvService', () => {
     expect(service).toBeDefined();
   });
 
+  it('starts without object storage credentials', async () => {
+    mockConfigService.get.mockReturnValue(undefined);
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        CsvService,
+        {
+          provide: getRepositoryToken(Sites),
+          useValue: mockSiteRepository,
+        },
+        {
+          provide: ConfigService,
+          useValue: mockConfigService,
+        },
+        {
+          provide: LoggerService,
+          useValue: mockLoggerService,
+        },
+      ],
+    }).compile();
+
+    const unconfigured = module.get<CsvService>(CsvService);
+    expect(unconfigured).toBeDefined();
+    await expect(unconfigured.generateCSVFiles()).rejects.toThrow(
+      /Object storage is not configured/,
+    );
+  });
+
   describe('generateCSVFiles', () => {
     it('should generate CSV files for all queries', async () => {
       const generateCsvSpy = jest

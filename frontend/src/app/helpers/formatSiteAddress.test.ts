@@ -81,4 +81,35 @@ describe('formatSiteAddress', () => {
       }),
     ).toBe('100 Main St, BC');
   });
+
+  it('omits additional placeholder variants found in source data', () => {
+    expect(
+      formatSiteAddress({
+        addrLine_1: '100 Main St',
+        addrLine_2: '/A',
+        addrLine_3: 'NA/',
+        city: 'N.A',
+        provState: 'BC',
+        postalCode: 'N\\A',
+      }),
+    ).toBe('100 Main St, BC');
+
+    expect(
+      formatSiteAddress({
+        addrLine_1: '200 Oak Ave',
+        city: 'Victoria',
+        provState: 'BC',
+        postalCode: 'UNKNOWN',
+      }),
+    ).toBe('200 Oak Ave, Victoria, BC');
+
+    expect(
+      formatSiteAddress({
+        addrLine_1: 'unknown',
+        city: 'Victoria',
+        provState: 'BC',
+        postalCode: 'V8W 1A1',
+      }),
+    ).toBe('Victoria, BC V8W 1A1');
+  });
 });

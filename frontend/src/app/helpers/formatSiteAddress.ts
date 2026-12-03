@@ -8,7 +8,16 @@ export type SiteAddressParts = {
 };
 
 /** Placeholder-only values stored in source data; treat as blank for display. */
-const PLACEHOLDER_VALUES = new Set(['N/A', 'NA', 'N.A.', 'N.A']);
+const PLACEHOLDER_VALUES = new Set([
+  '/A',
+  'N.A',
+  'N.A.',
+  'NA/',
+  'N/A',
+  'N\\A',
+  'NA',
+  'UNKNOWN',
+]);
 
 const normalizeAddressPart = (value?: string | null): string => {
   if (typeof value !== 'string') {
@@ -29,7 +38,7 @@ const normalizeAddressPart = (value?: string | null): string => {
 
 /**
  * Builds a readable site address from populated components only.
- * Blank fields and standalone placeholders (N/A, NA) are omitted.
+ * Blank fields and standalone placeholders (N/A, NA, UNKNOWN, etc.) are omitted.
  */
 export function formatSiteAddress(site?: SiteAddressParts | null): string {
   if (!site) {

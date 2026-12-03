@@ -1,35 +1,63 @@
-#!/bin/bash
+#!/bin/sh
+# Local compose entrypoint. Line endings must stay LF.
 
-#Make sure you change line endings to LF
+set -eu
 
-if [ ! "$POSTGRES_HOST" ];
-then
-   echo 'Sourcing from .env'
-   . ./.env
-else
-    echo 'Environment variables set...'
+if [ -z "${POSTGRES_HOST:-}" ] && [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
 fi
 
-# create database
-psql "user=$POSTGRES_ADMIN_USERNAME password=$POSTGRES_ADMIN_PASSWORD host=$POSTGRES_HOST port=$POSTGRES_PORT" -c "CREATE DATABASE $POSTGRES_DATABASE OWNER $POSTGRES_ADMIN_USERNAME;"
+: "${POSTGRES_HOST:?POSTGRES_HOST is required. Copy backend/sample.env to backend/.env}"
+: "${POSTGRES_PORT:?POSTGRES_PORT is required}"
+: "${POSTGRES_ADMIN_USERNAME:?POSTGRES_ADMIN_USERNAME is required}"
+: "${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}"
+: "${POSTGRES_DB_USERNAME:?POSTGRES_DB_USERNAME is required}"
+: "${POSTGRES_DATABASE:?POSTGRES_DATABASE is required}"
+: "${POSTGRES_DB_SCHEMA:?POSTGRES_DB_SCHEMA is required}"
 
-# create extension
-psql "user=$POSTGRES_ADMIN_USERNAME password=$POSTGRES_ADMIN_PASSWORD host=$POSTGRES_HOST port=$POSTGRES_PORT dbname=$POSTGRES_DATABASE" -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;' 
-psql "user=$POSTGRES_ADMIN_USERNAME password=$POSTGRES_ADMIN_PASSWORD host=$POSTGRES_HOST port=$POSTGRES_PORT dbname=$POSTGRES_DATABASE" -c 'CREATE EXTENSION IF NOT EXISTS postgis;' 
+echo "Waiting for Postgres at ${POSTGRES_HOST}:${POSTGRES_PORT}"
+until pg_isready -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_ADMIN_USERNAME" >/dev/null 2>&1; do
+  sleep 2
+done
 
+admin_url="host=${POSTGRES_HOST} port=${POSTGRES_PORT} user=${POSTGRES_ADMIN_USERNAME} password=${POSTGRES_ADMIN_PASSWORD}"
+app_url="${admin_url} dbname=${POSTGRES_DATABASE}"
 
-echo 'pwd'
-echo $POSTGRES_DB_PASSWORD;
+db_exists=$(psql "${admin_url} dbname=postgres" -tAc "SELECT 1 FROM pg_database WHERE datname='${POSTGRES_DATABASE}'" || true)
+if [ "$db_exists" != "1" ]; then
+  psql "${admin_url} dbname=postgres" -c "CREATE DATABASE \"${POSTGRES_DATABASE}\" OWNER \"${POSTGRES_ADMIN_USERNAME}\";"
+fi
 
-# create schema user
-psql "user=$POSTGRES_ADMIN_USERNAME password=$POSTGRES_ADMIN_PASSWORD host=$POSTGRES_HOST port=$POSTGRES_PORT dbname=$POSTGRES_DATABASE" -c "CREATE ROLE $POSTGRES_DB_USERNAME WITH LOGIN    NOSUPERUSER    NOCREATEDB    NOCREATEROLE    NOINHERIT    NOREPLICATION    CONNECTION LIMIT -1 PASSWORD '$POSTGRES_DB_PASSWORD';"
+psql "$app_url" -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;'
+psql "$app_url" -c 'CREATE EXTENSION IF NOT EXISTS postgis;'
 
-# create schema
-psql "user=$POSTGRES_ADMIN_USERNAME password=$POSTGRES_ADMIN_PASSWORD host=$POSTGRES_HOST port=$POSTGRES_PORT dbname=$POSTGRES_DATABASE" -c "CREATE SCHEMA IF NOT EXISTS $POSTGRES_DB_SCHEMA AUTHORIZATION \"$POSTGRES_DB_USERNAME\""
+if [ "$POSTGRES_DB_USERNAME" != "$POSTGRES_ADMIN_USERNAME" ]; then
+  role_exists=$(psql "$app_url" -tAc "SELECT 1 FROM pg_roles WHERE rolname='${POSTGRES_DB_USERNAME}'" || true)
+  if [ "$role_exists" != "1" ]; then
+    psql "$app_url" -c "CREATE ROLE \"${POSTGRES_DB_USERNAME}\" WITH LOGIN PASSWORD '${POSTGRES_DB_PASSWORD}';"
+  fi
+fi
 
-echo "schema created"
-# run type orm migrations
+psql "$app_url" -c "CREATE SCHEMA IF NOT EXISTS \"${POSTGRES_DB_SCHEMA}\" AUTHORIZATION \"${POSTGRES_DB_USERNAME}\";"
+
+if [ ! -d node_modules/@nestjs/core ]; then
+  npm ci
+fi
+
 npm run typeorm:run-migrations
 
-# start the API
-npm run start:dev
+site_count=$(psql "$app_url" -tAc "SELECT count(*) FROM ${POSTGRES_DB_SCHEMA}.sites")
+site_count=$(echo "$site_count" | tr -d '[:space:]')
+
+if [ "${SEED_FIXTURE:-true}" != "false" ] && [ "$site_count" = "0" ]; then
+  echo "Loading local fixture"
+  psql "$app_url" -v ON_ERROR_STOP=1 -f fixtures/local.sql
+  npm run seed:generic-seeder
+else
+  echo "Skipping local fixture"
+fi
+
+exec npm run start:dev

@@ -1,5 +1,7 @@
 # Site Registry
 
+Local laptop setup, including the database fixture, is in [LOCAL.md](./LOCAL.md). Run `docker compose up` from this repo before starting CATS. [SETUP.md](./SETUP.md) is the OpenShift and GitHub setup, and it is not the local path.
+
 ## Documentation
 
 - [Operational metrics overview](docs/operational-metrics-dashboard.md) — goals, metric families, **Sysdig dashboard panels**

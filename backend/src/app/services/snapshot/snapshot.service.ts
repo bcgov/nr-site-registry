@@ -405,6 +405,7 @@ export class SnapshotsService {
                 srAction: SRApprovalStatusEnum.PUBLIC,
                 whoDeleted: IsNull(), // Prevent purchasing snapshots of deleted sites
               },
+              relations: ['siteRegistry'],
             });
 
             if (snapShotContent.sitesSummary === null) {

@@ -26,6 +26,7 @@ import { Snapshots } from './snapshots.entity';
 import { Cart } from './cart.entity';
 import { FolioContents } from './folioContents.entity';
 import { ChangeAuditEntity } from './changeAuditEntity';
+import { SiteRegistry } from './siteRegistry.entity';
 // import { loggerMiddleware } from '../resolvers/site/site.resolver';
 
 @ObjectType()
@@ -335,6 +336,10 @@ export class Sites extends ChangeAuditEntity {
     (siteCrownLandContaminated) => siteCrownLandContaminated.sites,
   )
   siteCrownLandContaminated: SiteCrownLandContaminated;
+
+  @Field(() => SiteRegistry, { nullable: true })
+  @OneToOne(() => SiteRegistry, (siteRegistry) => siteRegistry.site)
+  siteRegistry: SiteRegistry | null;
 
   @Field(() => [RecentViews], { nullable: true })
   @OneToMany(() => RecentViews, (recentViews) => recentViews.site)

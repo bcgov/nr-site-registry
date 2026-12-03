@@ -135,6 +135,10 @@ export const graphqlSiteDetailsQuery = () => {
           bcerCode2 {
             description
           }
+          siteRegistry {
+            initApprovalDate
+            lastApprovalDate
+          }
         }
         httpStatusCode
       }
@@ -173,6 +177,10 @@ export const graphqlSiteDetailsQueryForLoggedIn = () => {
           bcerCode
           bcerCode2 {
             description
+          }
+          siteRegistry {
+            initApprovalDate
+            lastApprovalDate
           }
         }
         httpStatusCode

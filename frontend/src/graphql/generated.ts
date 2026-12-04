@@ -559,6 +559,7 @@ export type Mutation = {
   deleteFolioItem: FolioResponse;
   deleteSite: DeleteSiteResponse;
   deleteSitesInFolio: FolioResponse;
+  saveSiteDisclosureForService: SaveSiteDisclosureForServiceResponse;
   updateFolioItem: FolioResponse;
   updateSiteDetails: SaveSiteDetailsResponse;
 };
@@ -622,6 +623,12 @@ export type MutationDeleteSiteArgs = {
 
 export type MutationDeleteSitesInFolioArgs = {
   folioDTO: Array<FolioContentDto>;
+};
+
+
+export type MutationSaveSiteDisclosureForServiceArgs = {
+  input: SiteDisclosureServiceInputDto;
+  siteId: Scalars['String']['input'];
 };
 
 
@@ -834,6 +841,7 @@ export type Query = {
   __typename?: 'Query';
   _service: _Service;
   findSiteBySiteId: FetchSiteDetailsResponse;
+  findSiteBySiteIdForService: FetchSiteDetail;
   findSiteBySiteIdLoggedInUser: FetchSiteDetail;
   findSitesAndPlaces: FindSitesAndPlacesResponse;
   getAssociatedSitesBySiteId: AssociatedSiteResponse;
@@ -871,6 +879,11 @@ export type Query = {
 
 
 export type QueryFindSiteBySiteIdArgs = {
+  siteId: Scalars['String']['input'];
+};
+
+
+export type QueryFindSiteBySiteIdForServiceArgs = {
   siteId: Scalars['String']['input'];
 };
 
@@ -1090,6 +1103,16 @@ export type SaveSiteDetailsResponse = {
   timestamp?: Maybe<Scalars['String']['output']>;
 };
 
+export type SaveSiteDisclosureForServiceResponse = {
+  __typename?: 'SaveSiteDisclosureForServiceResponse';
+  data?: Maybe<SiteProfilesDto>;
+  errorCode?: Maybe<Scalars['String']['output']>;
+  httpStatusCode?: Maybe<Scalars['Int']['output']>;
+  message?: Maybe<Scalars['String']['output']>;
+  success?: Maybe<Scalars['Boolean']['output']>;
+  timestamp?: Maybe<Scalars['String']['output']>;
+};
+
 export type SearchParams = {
   addrLine?: InputMaybe<Scalars['String']['input']>;
   changes?: InputMaybe<Scalars['String']['input']>;
@@ -1147,6 +1170,17 @@ export type SiteCrownLandContaminated = {
   whenUpdated: Scalars['DateTime']['output'];
   whoCreated: Scalars['String']['output'];
   whoUpdated: Scalars['String']['output'];
+};
+
+export type SiteDisclosureServiceInputDto = {
+  dateCompleted: Scalars['DateTime']['input'];
+  govDocumentsComment?: InputMaybe<Scalars['String']['input']>;
+  localAuthDateRecd?: InputMaybe<Scalars['DateTime']['input']>;
+  plannedActivityComment?: InputMaybe<Scalars['String']['input']>;
+  rwmDateDecision?: InputMaybe<Scalars['DateTime']['input']>;
+  schedule2ReferenceCodes?: InputMaybe<Array<Scalars['String']['input']>>;
+  siteDisclosureComment?: InputMaybe<Scalars['String']['input']>;
+  siteRegDateRecd?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 export type SiteDocPartics = {

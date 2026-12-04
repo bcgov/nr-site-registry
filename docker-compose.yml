@@ -56,7 +56,7 @@ services:
       start_period: 180s
 
   frontend:
-    image: node:16.14.0-alpine
+    image: node:20-alpine
     working_dir: /app
     container_name: site-frontend
     hostname: frontend
@@ -67,8 +67,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: "3000"
+      NODE_OPTIONS: --openssl-legacy-provider
       WATCHPACK_POLLING: "true"
       CHOKIDAR_USEPOLLING: "true"
+      CODEGEN_SCHEMA_URL: http://sites:4007/graphql
     ports:
       - "4000:3000"
     depends_on:
@@ -77,9 +79,10 @@ services:
     volumes:
       - ./frontend:/app
       - site-frontend-node-modules:/app/node_modules
-    command: sh -c "if [ ! -x node_modules/.bin/react-scripts ]; then npm ci; fi && npx react-scripts start"
+    command: sh scripts/docker-dev.sh
 
 volumes:
   site-pgdata:
+    name: ${SITE_PGDATA_VOLUME:-nr-site-registry_site-pgdata}
   site-backend-node-modules:
   site-frontend-node-modules:

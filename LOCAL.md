@@ -15,16 +15,23 @@ OpenShift and GitHub setup stay in [SETUP.md](./SETUP.md). This page is the lapt
    ```
 
    Required secret: `KEYCLOAK_SECRET`. The UI client secret stays blank unless the `site-web` client is confidential. Ask a teammate if login reports an invalid client.
-3. From this repo:
+3. Install dependencies for the editor. The containers keep their own copies and do not fill these folders.
+
+   ```bash
+   npm ci --prefix backend
+   npm ci --prefix frontend
+   ```
+
+4. From this repo:
 
    ```bash
    docker compose up
    ```
 
-   Postgres comes up on port 5434, the API on 4007, and the UI on 4000. Each container installs its own npm dependencies on first start. The UI container runs the app and GraphQL codegen. The API then waits for Postgres, runs migrations, and loads the fixture when `sites.sites` is empty. A later `up` does not install or load the fixture again.
-4. Open http://localhost:4000 and log in with your existing dev Keycloak user. That user needs `site-internal-user` or `site-registrar`.
-5. Open http://localhost:4000/site/details/182. The site is **Example Industrial Site**, 100 Local Road, Maple Ridge.
-6. Start CATS and save application 122's site link. That save is the call from CATS into this API.
+   Postgres comes up on port 5434, the API on 4007, and the UI on 4000. Each container installs its own npm dependencies into a Docker volume on first start. The UI container runs the app and GraphQL codegen. The API then waits for Postgres, runs migrations, and loads the fixture when `sites.sites` is empty. A later `up` does not install or load the fixture again.
+5. Open http://localhost:4000 and log in with your existing dev Keycloak user. That user needs `site-internal-user` or `site-registrar`.
+6. Open http://localhost:4000/site/details/182. The site is **Example Industrial Site**, 100 Local Road, Maple Ridge.
+7. Start CATS and save application 122's site link. That save is the call from CATS into this API.
 
 `docker compose up site-database` starts only Postgres. `docker compose up site-database sites` leaves the UI out.
 

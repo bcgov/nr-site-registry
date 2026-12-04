@@ -36,6 +36,7 @@ import SummaryInfo from './SummaryInfo';
 import { hasUserPurchasedSnapshot } from '../snapshot/SnapshotSlice';
 import { GetSummaryConfig } from './SummaryConfig';
 import PurchaseAccessPrompt from '../navigation/PurchaseAccessPrompt';
+import { formatSiteAddress } from '../../../helpers/formatSiteAddress';
 
 const Summary = () => {
   const { id } = useParams();
@@ -185,12 +186,22 @@ const Summary = () => {
     setParcelIds(parcelIdsLocal);
   };
 
+  // View/SR mode: show the complete populated address in Site Address.
+  // Edit/create modes keep addrLine_1 editable as a single field.
+  const siteDataForSummary =
+    editSiteDetailsObject && id?.trim() && !edit
+      ? {
+          ...editSiteDetailsObject,
+          addrLine_1: formatSiteAddress(editSiteDetailsObject),
+        }
+      : editSiteDetailsObject;
+
   return (
     <div className="summary-section-details">
       <SummaryInfo
         summaryFormRows={!id?.trim() ? createSiteFormRows : summaryForm}
         siteId={id}
-        siteData={editSiteDetailsObject}
+        siteData={siteDataForSummary}
         edit={edit}
         srMode={srMode}
         handleInputChange={handleInputChange}

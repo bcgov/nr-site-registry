@@ -26,6 +26,7 @@ import {
   updateSiteDetailsForApproval,
 } from './srUpdatesSlice';
 import SummaryInfo from '../summary/SummaryInfo';
+import { formatSiteAddress } from '../../../helpers/formatSiteAddress';
 import ApproveReject from '../../../components/approve/ApproveReject';
 import { UserActionEnum } from '../../../common/userActionEnum';
 import { SRApprovalStatusEnum } from '../../../common/srApprovalStatusEnum';
@@ -716,7 +717,10 @@ const SRUpdates = () => {
         >
           <SummaryInfo
             summaryFormRows={summaryFormRows}
-            siteData={siteSummaryData}
+            siteData={{
+              ...siteSummaryData,
+              addrLine_1: formatSiteAddress(siteSummaryData),
+            }}
             edit={false}
             srMode={false}
             handleInputChange={handleChange}

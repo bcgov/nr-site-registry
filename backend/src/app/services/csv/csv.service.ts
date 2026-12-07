@@ -12,7 +12,7 @@ import { PassThrough } from 'stream';
 
 @Injectable()
 export class CsvService {
-  private s3: S3Client;
+  private s3?: S3Client;
   constructor(
     @InjectRepository(Sites)
     private siteRepository: Repository<Sites>,
@@ -26,11 +26,9 @@ export class CsvService {
 
     if (!s3Endpoint || !accessKeyId || !secretAccessKey) {
       this.sitesLogger.log(
-        'Object Storage configuration missing essential credentials or endpoint',
+        'Object storage is not configured. CSV export is disabled until ESRA_S3_ENDPOINT, ESRA_S3_ACCESS_KEY, and ESRA_S3_SECRET_KEY are set.',
       );
-      throw new Error(
-        'Object Storage configuration missing essential credentials or endpoint',
-      );
+      return;
     }
 
     this.s3 = new S3Client({
@@ -44,7 +42,17 @@ export class CsvService {
     });
   }
 
+  private requireObjectStorage(): S3Client {
+    if (!this.s3) {
+      throw new Error(
+        'Object storage is not configured. Set ESRA_S3_ENDPOINT, ESRA_S3_ACCESS_KEY, and ESRA_S3_SECRET_KEY.',
+      );
+    }
+    return this.s3;
+  }
+
   async generateCSVFiles(): Promise<void> {
+    this.requireObjectStorage();
     try {
       const filesToBeGenerated = [
         { key: 'srdate', query: await this.getSRDates() },
@@ -144,7 +152,7 @@ export class CsvService {
         ACL: 'public-read',
       });
 
-      await this.s3.send(command);
+      await this.requireObjectStorage().send(command);
 
       return `https://${this.configService.get<string>('S3_ENDPOINT')}/${bucketName}/${actualFilePath}`;
     } catch (error) {

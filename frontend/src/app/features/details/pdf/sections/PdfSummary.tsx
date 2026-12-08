@@ -32,6 +32,14 @@ const PdfSummary: React.FC<PdfSummaryProps> = ({ site }) => {
       <PdfField label="Latitude (deg)" value={site.latdeg?.toString()} />
       <PdfField label="Longitude (deg)" value={site.longdeg?.toString()} />
       <PdfField
+        label="Initial Approval Date"
+        value={formatDate(site.siteRegistry?.initApprovalDate ?? null)}
+      />
+      <PdfField
+        label="Last Approval Date"
+        value={formatDate(site.siteRegistry?.lastApprovalDate ?? null)}
+      />
+      <PdfField
         label="Last Updated Date"
         value={formatDate(site.whenUpdated)}
       />

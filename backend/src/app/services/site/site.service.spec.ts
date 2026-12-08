@@ -616,6 +616,7 @@ describe('SiteService', () => {
       'siteAssocs',
       'siteAssocs.siteIdAssociatedWith2',
       'bcerCode2',
+      'siteRegistry',
     ];
 
     it('unauthenticated user without snapshot loads non-pending site by id and public srAction only', async () => {
@@ -1291,6 +1292,7 @@ describe('SiteService', () => {
       'bcerCode2',
       'landHistories',
       'landHistories.landUse',
+      'siteRegistry',
     ];
 
     it('loads a non-public site by id without snapshot filtering', async () => {

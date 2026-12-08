@@ -690,6 +690,7 @@ export class SiteService {
         'siteAssocs',
         'siteAssocs.siteIdAssociatedWith2',
         'bcerCode2',
+        'siteRegistry',
       ],
     });
     response.data = result ? result : null;
@@ -729,6 +730,7 @@ export class SiteService {
         'bcerCode2',
         'landHistories',
         'landHistories.landUse',
+        'siteRegistry',
       ],
     });
     if (result) {

@@ -49,14 +49,15 @@ export const fieldLabelMap: { [key: string]: string } = {
   submissionDate: 'Received Date',
   organizationName: 'Organization',
 
-  siteRegDateRecd: 'Date Received',
+  siteRegDateRecd: 'Date Received by Site Registrar',
   dateCompleted: 'Date Completed',
-  localAuthDateRecd: 'Local Authority Received',
-  rwmDateDecision: 'Date Registrar Received',
+  localAuthDateRecd: 'Date Received by Local Authority',
+  rwmDateDecision: 'Date of Regional Waste Manager Decision',
   siteRegDateEntered: 'Date Entered',
   schedule2ReferenceCode: 'Schedule 2 Reference',
   description: 'Description',
   plannedActivityComment: 'Planned Activity Comment',
+  questionGroups: 'Site Disclosure Questions',
   siteDisclosureComment: 'Site Disclosure Comment',
   govDocumentsComment: 'Government Documents Comment',
 

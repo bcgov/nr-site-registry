@@ -18,6 +18,9 @@ import { SaveSiteDetailsDTO } from '../../dto/saveSiteDetails.dto';
 import { Events } from '../../entities/events.entity';
 import { EventPartics } from '../../entities/eventPartics.entity';
 import { SitePartics } from '../../entities/sitePartics.entity';
+import { PeopleOrgs } from '../../entities/peopleOrgs.entity';
+import { SiteProfileOwners } from '../../entities/siteProfileOwners.entity';
+import { ProfileAnswers } from '../../entities/profileAnswers.entity';
 import { SiteDocs } from '../../entities/siteDocs.entity';
 import { SiteAssocs } from '../../entities/siteAssocs.entity';
 import { LandHistories } from '../../entities/landHistories.entity';
@@ -1969,8 +1972,9 @@ export class SiteService {
             id,
             // siteProfileSchedule2Refs backed by SiteProfileLandUses table
             siteProfileSchedule2Refs = [],
-            ...disclosureData
+            ...rawDisclosureData
           } = disclosure;
+          const disclosureData = profileColumnsForSave(rawDisclosureData);
           const currentDate = new Date();
           let siteProfile: SiteProfiles | null = null;
           switch (apiAction) {
@@ -1988,6 +1992,19 @@ export class SiteService {
               siteProfile = await transactionalEntityManager.save(
                 SiteProfiles,
                 siteProfile,
+              );
+              await updateDisclosureNames(
+                disclosure,
+                siteId,
+                siteProfile.dateCompleted,
+                transactionalEntityManager,
+              );
+              await syncDisclosureAnswers(
+                disclosure,
+                siteId,
+                siteProfile.dateCompleted,
+                userInfo,
+                transactionalEntityManager,
               );
               break;
             case UserActionEnum.UPDATED:
@@ -2028,6 +2045,19 @@ export class SiteService {
               siteProfile = await transactionalEntityManager.save(
                 SiteProfiles,
                 existing,
+              );
+              await updateDisclosureNames(
+                disclosure,
+                siteId,
+                existing.dateCompleted,
+                transactionalEntityManager,
+              );
+              await syncDisclosureAnswers(
+                disclosure,
+                siteId,
+                existing.dateCompleted,
+                userInfo,
+                transactionalEntityManager,
               );
               break;
             case UserActionEnum.DELETED:
@@ -3310,4 +3340,158 @@ export function sortSRReviewTableResults(
     }
     return sortByDir === SortByDirection.DESC ? -comparison : comparison;
   });
+}
+
+const DISCLOSURE_SAVE_OMIT = new Set([
+  'localAuthorityName',
+  'localAuthorityAgency',
+  'localAuthorityAddress',
+  'localAuthorityEmail',
+  'localAuthorityPhone',
+  'localAuthorityFax',
+  'regionalWasteManagerPhone',
+  'regionalWasteManagerFax',
+  'latitude',
+  'longitude',
+  'pids',
+  'questionGroups',
+  'historicalQuestionsApply',
+  'owners',
+  'siteProfileQA',
+  'completorName',
+  'contactName',
+  'regionalWasteManagerName',
+  'siteRegistrarName',
+  'ownerName',
+  'ownerCompanyContact',
+  'ownerAuthorizedAgent',
+  'ownerSpId',
+]);
+
+const DISCLOSURE_NUMBER_FIELDS = [
+  'latDegrees',
+  'latMinutes',
+  'longDegrees',
+  'longMinutes',
+];
+
+function profileColumnsForSave(disclosure: Record<string, unknown>) {
+  const columns: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(disclosure)) {
+    if (!DISCLOSURE_SAVE_OMIT.has(key)) {
+      columns[key] = value;
+    }
+  }
+  for (const key of DISCLOSURE_NUMBER_FIELDS) {
+    const value = columns[key];
+    if (value == null || value === '') {
+      columns[key] = null;
+    } else {
+      const numeric = Number(value);
+      columns[key] = Number.isFinite(numeric) ? numeric : null;
+    }
+  }
+  return columns;
+}
+
+async function syncDisclosureAnswers(
+  disclosure: any,
+  siteId: string,
+  dateCompleted: Date,
+  userInfo: any,
+  manager: EntityManager,
+) {
+  if (!Array.isArray(disclosure.questionGroups)) {
+    return;
+  }
+  const questions = disclosure.questionGroups.flatMap(
+    (group: { questions?: Array<{ questionId?: string; response?: string }> }) =>
+      group?.questions ?? [],
+  );
+  const identified = questions.filter((question) => question?.questionId != null);
+  if (identified.length === 0) {
+    return;
+  }
+  const yesIds = new Set<string>();
+  for (const question of identified) {
+    if (question.response === 'Yes') {
+      yesIds.add(String(question.questionId));
+    }
+  }
+  const profileSiteId = String(disclosure.siteId ?? siteId);
+  const existing = await manager.find(ProfileAnswers, {
+    where: { siteId: profileSiteId, sprofDateCompleted: dateCompleted },
+  });
+  for (const answer of existing) {
+    if (!yesIds.has(String(answer.questionId))) {
+      await manager.remove(ProfileAnswers, answer);
+    }
+  }
+  const existingIds = new Set(existing.map((answer) => String(answer.questionId)));
+  const now = new Date();
+  for (const questionId of yesIds) {
+    if (existingIds.has(questionId)) {
+      continue;
+    }
+    await manager.save(
+      ProfileAnswers,
+      manager.create(ProfileAnswers, {
+        siteId: profileSiteId,
+        sprofDateCompleted: dateCompleted,
+        questionId,
+        whoCreated: userInfo?.givenName || 'local-mock',
+        whenCreated: now,
+      }),
+    );
+  }
+}
+
+async function updateDisclosureNames(
+  disclosure: any,
+  siteId: string,
+  dateCompleted: Date,
+  manager: EntityManager,
+) {
+  const links: Array<[unknown, unknown]> = [
+    [disclosure.completorParticId, disclosure.completorName],
+    [disclosure.contactParticId, disclosure.contactName],
+    [disclosure.rwmParticId, disclosure.regionalWasteManagerName],
+    [disclosure.siteRegParticId, disclosure.siteRegistrarName],
+    [disclosure.ownerSpId, disclosure.ownerName],
+  ];
+  for (const [particId, name] of links) {
+    if (particId == null || particId === '' || typeof name !== 'string') {
+      continue;
+    }
+    const partic = await manager.findOne(SitePartics, {
+      where: { id: String(particId) },
+      relations: ['psnorg'],
+    });
+    if (!partic?.psnorg || partic.psnorg.displayName === name) {
+      continue;
+    }
+    partic.psnorg.displayName = name;
+    await manager.save(PeopleOrgs, partic.psnorg);
+  }
+
+  if (disclosure.ownerSpId) {
+    const agent =
+      String(disclosure.ownerAuthorizedAgent ?? '')
+        .trim()
+        .toUpperCase() === 'Y'
+        ? 'Y'
+        : null;
+    await manager.update(
+      SiteProfileOwners,
+      {
+        siteId: String(disclosure.siteId ?? siteId),
+        dateCompleted,
+        spId: String(disclosure.ownerSpId),
+      },
+      {
+        ownerCompanyContact: disclosure.ownerCompanyContact || null,
+        agentAuthorizedInd: agent,
+      },
+    );
+  }
 }

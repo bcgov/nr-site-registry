@@ -53,9 +53,16 @@ const mockDisclosure = {
       description: 'Wood treatment',
     },
   ],
-  siteProfileQA: [
-    { question: 'Is there contamination?', category: 'Environmental' },
-    { question: 'Was soil tested?', category: 'Testing' },
+  historicalQuestionsApply: true,
+  localAuthorityName: 'Maple Ridge',
+  pids: ['000-000-123'],
+  questionGroups: [
+    {
+      category: 'Environmental',
+      questions: [
+        { question: 'Is there contamination?', response: 'Yes' },
+      ],
+    },
   ],
 };
 
@@ -86,11 +93,24 @@ describe('PdfDisclosure', () => {
   describe('single disclosure', () => {
     test('renders date fields', () => {
       render(<PdfDisclosure disclosure={[mockDisclosure]} />);
-      expect(screen.getByText('Date Received')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Historical Site Profiles and Site Disclosure Statements from the post-2021 form use different questions. This report lists the questions on the form that were answered Yes.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Date Received by Site Registrar'),
+      ).toBeInTheDocument();
       expect(screen.getByText('Date Completed')).toBeInTheDocument();
-      expect(screen.getByText('Local Authority Received')).toBeInTheDocument();
-      expect(screen.getByText('Date Registrar Received')).toBeInTheDocument();
+      expect(
+        screen.getByText('Date Received by Local Authority'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Date of Regional Waste Manager Decision'),
+      ).toBeInTheDocument();
       expect(screen.getByText('Date Entered')).toBeInTheDocument();
+      expect(screen.getByText('Maple Ridge')).toBeInTheDocument();
+      expect(screen.getByText('000-000-123')).toBeInTheDocument();
     });
 
     test('does not render numbered heading for single disclosure', () => {
@@ -113,28 +133,24 @@ describe('PdfDisclosure', () => {
       expect(screen.getByText('Wood treatment')).toBeInTheDocument();
     });
 
-    test('renders Q&A section with data', () => {
+    test('renders questions answered Yes', () => {
       render(<PdfDisclosure disclosure={[mockDisclosure]} />);
-      expect(
-        screen.getByText('Site Disclosure Questions Answered with Yes'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Site Disclosure Questions')).toBeInTheDocument();
       expect(screen.getByText('Is there contamination?')).toBeInTheDocument();
+      expect(screen.getByText('Yes')).toBeInTheDocument();
       expect(screen.getByText('Environmental')).toBeInTheDocument();
-      expect(screen.getByText('Was soil tested?')).toBeInTheDocument();
-      expect(screen.getByText('Testing')).toBeInTheDocument();
     });
 
-    test('renders Q&A empty message when no questions', () => {
-      const disclosureNoQA = { ...mockDisclosure, siteProfileQA: [] };
+    test('omits the question section when nothing was answered Yes', () => {
+      const disclosureNoQA = {
+        ...mockDisclosure,
+        historicalQuestionsApply: false,
+        questionGroups: [],
+      };
       render(<PdfDisclosure disclosure={[disclosureNoQA]} />);
       expect(
-        screen.getByText('Site Disclosure Questions Answered with Yes'),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          'There are no questions and categories found for this site disclosure.',
-        ),
-      ).toBeInTheDocument();
+        screen.queryByText('Site Disclosure Questions'),
+      ).not.toBeInTheDocument();
     });
 
     test('renders comments section with values', () => {
@@ -153,16 +169,19 @@ describe('PdfDisclosure', () => {
       ).toBeInTheDocument();
     });
 
-    test('renders dash for null comment values', () => {
+    test('omits comment prompts when the comments are empty', () => {
       const disclosureNoComments = {
         ...mockDisclosure,
         plannedActivityComment: null,
         siteDisclosureComment: null,
         govDocumentsComment: null,
+        comments: null,
       };
       render(<PdfDisclosure disclosure={[disclosureNoComments]} />);
-      const dashes = screen.getAllByText('—');
-      expect(dashes.length).toBeGreaterThanOrEqual(3);
+      expect(
+        screen.queryByText('IV Additional Comments and Explanations'),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText('—')).not.toBeInTheDocument();
     });
   });
 

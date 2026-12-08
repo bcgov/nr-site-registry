@@ -998,7 +998,7 @@ const SiteDetails = () => {
               if (new Date(dateCompleted) < new Date(siteRegDateRecd)) {
                 siteDisclosureErrors.push({
                   label: 'Site Disclosure',
-                  errorMessage: `Site Disclosure [${index + 1}] Date Completed must be equal to or greater than Date Received.`,
+                  errorMessage: `Site Disclosure [${index + 1}] Date Completed must be equal to or greater than Date Received by Site Registrar.`,
                 });
               }
             }
@@ -1050,9 +1050,35 @@ const SiteDetails = () => {
             updatedSiteDisclosure,
             'description',
           );
-          updatedSiteDisclosure = removeProperty(
-            updatedSiteDisclosure,
+          updatedSiteDisclosure = (updatedSiteDisclosure ?? []).map(
+            (disclosure: any) => {
+              const original = siteDisclosure.find(
+                (item: any) => item?.id === disclosure?.id,
+              );
+              return {
+                ...disclosure,
+                questionGroups: original?.questionGroups ?? [],
+              };
+            },
+          );
+          updatedSiteDisclosure = [
             'siteProfileQA',
+            'historicalQuestionsApply',
+            'owners',
+            'pids',
+            'latitude',
+            'longitude',
+            'localAuthorityName',
+            'localAuthorityAgency',
+            'localAuthorityAddress',
+            'localAuthorityEmail',
+            'localAuthorityPhone',
+            'localAuthorityFax',
+            'regionalWasteManagerPhone',
+            'regionalWasteManagerFax',
+          ].reduce(
+            (disclosures, property) => removeProperty(disclosures, property),
+            updatedSiteDisclosure,
           );
           dispatch(setupSiteDisclosureDataForSaving(updatedSiteDisclosure));
           return [];

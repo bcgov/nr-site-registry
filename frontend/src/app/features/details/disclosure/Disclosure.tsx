@@ -24,6 +24,7 @@ import {
   serializeDate,
   UserRoleType,
 } from '../../../helpers/utility';
+import { splitCoordinate, splitPhone } from './disclosureDisplay';
 import { SRVisibility } from '../../../helpers/requests/srVisibility';
 import {
   fetchSiteDisclosure,
@@ -97,8 +98,13 @@ const Disclosure: React.FC<IComponentProps> = ({ showPending = false }) => {
   useEffect(() => {
     if (status === RequestStatus.success && disclosureData) {
       const updatedFormData = disclosureData?.map((disclosure: any) => {
+        const owner = disclosure?.owners?.[0];
         return {
           ...disclosure,
+          ownerName: owner?.name ?? '',
+          ownerCompanyContact: owner?.companyContact ?? '',
+          ownerAuthorizedAgent: owner?.authorizedAgent ? 'Y' : '',
+          ownerSpId: owner?.spId ?? null,
           siteProfileSchedule2Refs:
             disclosure?.siteProfileSchedule2Refs?.map((item: any) => {
               return {
@@ -137,7 +143,7 @@ const Disclosure: React.FC<IComponentProps> = ({ showPending = false }) => {
   const handleInputChange = (
     id: number,
     graphQLPropertyName: any,
-    value: String | [Date, Date],
+    value: any,
   ) => {
     let updatedDisclosure: any = null;
     updatedDisclosure = (disclosures: any) => {
@@ -148,7 +154,7 @@ const Disclosure: React.FC<IComponentProps> = ({ showPending = false }) => {
             graphQLPropertyName === 'srCheckbox';
           return {
             ...disclosure,
-            [graphQLPropertyName]: value,
+            ...disclosureEditPatch(graphQLPropertyName, value),
             apiAction: disclosure?.apiAction ?? UserActionEnum.updated,
             srAction: isChecked
               ? value === 'checked'
@@ -536,5 +542,58 @@ const Disclosure: React.FC<IComponentProps> = ({ showPending = false }) => {
     </div>
   );
 };
+
+const disclosureColumnByDisplayField: Record<string, string> = {
+  localAuthorityName: 'localAuthName',
+  localAuthorityAgency: 'localAuthAgency',
+  localAuthorityAddress: 'localAuthAddress1',
+  localAuthorityEmail: 'localAuthEmail',
+};
+
+function disclosureEditPatch(graphQLPropertyName: string, value: any) {
+  const text = typeof value === 'string' ? value : '';
+  const patch: Record<string, unknown> = {
+    [graphQLPropertyName]: value,
+  };
+  const column = disclosureColumnByDisplayField[graphQLPropertyName];
+  if (column) {
+    patch[column] = text;
+    if (graphQLPropertyName === 'localAuthorityAddress') {
+      patch.localAuthAddress2 = null;
+    }
+  }
+  if (
+    graphQLPropertyName === 'localAuthorityPhone' ||
+    graphQLPropertyName === 'localAuthorityFax'
+  ) {
+    const phone = splitPhone(text);
+    const prefix =
+      graphQLPropertyName === 'localAuthorityPhone'
+        ? 'localAuthPhone'
+        : 'localAuthFax';
+    patch[`${prefix}AreaCode`] = phone.area;
+    patch[`${prefix}No`] = phone.number;
+  }
+  if (
+    graphQLPropertyName === 'regionalWasteManagerPhone' ||
+    graphQLPropertyName === 'regionalWasteManagerFax'
+  ) {
+    const phone = splitPhone(text);
+    const prefix =
+      graphQLPropertyName === 'regionalWasteManagerPhone'
+        ? 'rwmPhone'
+        : 'rwmFax';
+    patch[`${prefix}AreaCode`] = phone.area;
+    patch[`${prefix}No`] = phone.number;
+  }
+  if (graphQLPropertyName === 'latitude' || graphQLPropertyName === 'longitude') {
+    const coordinate = splitCoordinate(text);
+    const prefix = graphQLPropertyName === 'latitude' ? 'lat' : 'long';
+    patch[`${prefix}Degrees`] = coordinate.degrees;
+    patch[`${prefix}Minutes`] = coordinate.minutes;
+    patch[`${prefix}Seconds`] = coordinate.seconds;
+  }
+  return patch;
+}
 
 export default Disclosure;

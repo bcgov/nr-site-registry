@@ -49,15 +49,25 @@ const disclosureEditText = (
 });
 
 const disclosureEditFields = (): IFormField[] => [
-  disclosureEditDate('Date Received by Site Registrar', 'siteRegDateRecd', true),
+  disclosureEditDate(
+    'Date Received by Site Registrar',
+    'siteRegDateRecd',
+    true,
+  ),
   disclosureEditDate('Date Completed', 'dateCompleted', true),
   disclosureEditDate('Date Received by Local Authority', 'localAuthDateRecd'),
-  disclosureEditDate('Date Submitted to Site Registrar', 'localAuthDateSubmitted'),
+  disclosureEditDate(
+    'Date Submitted to Site Registrar',
+    'localAuthDateSubmitted',
+  ),
   disclosureEditDate(
     'Date Forwarded to Regional Waste Manager',
     'localAuthDateForwarded',
   ),
-  disclosureEditDate('Date Received by Regional Waste Manager', 'rwmDateReceived'),
+  disclosureEditDate(
+    'Date Received by Regional Waste Manager',
+    'rwmDateReceived',
+  ),
   disclosureEditDate(
     'Date of Regional Waste Manager Decision',
     'rwmDateDecision',
@@ -71,7 +81,10 @@ const disclosureEditFields = (): IFormField[] => [
   disclosureEditText('Fax', 'localAuthorityFax'),
   disclosureEditText('Site Registrar', 'siteRegistrarName'),
   disclosureEditText('Regional Waste Manager', 'regionalWasteManagerName'),
-  disclosureEditText('Regional Waste Manager Phone', 'regionalWasteManagerPhone'),
+  disclosureEditText(
+    'Regional Waste Manager Phone',
+    'regionalWasteManagerPhone',
+  ),
   disclosureEditText('Regional Waste Manager Fax', 'regionalWasteManagerFax'),
   disclosureEditText('Owner', 'ownerName'),
   disclosureEditText('Company contact', 'ownerCompanyContact'),

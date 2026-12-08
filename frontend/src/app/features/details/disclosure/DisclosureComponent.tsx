@@ -67,8 +67,9 @@ const DisclosureComponent: React.FC<IDisclosureComponent> = ({
     ? disclosureCommentsConfig
     : disclosureCommentsConfig
         .map((row) =>
-          row.filter((field) =>
-            displayText(formData?.[field.graphQLPropertyName ?? '']) !== null,
+          row.filter(
+            (field) =>
+              displayText(formData?.[field.graphQLPropertyName ?? '']) !== null,
           ),
         )
         .filter((row) => row.length > 0);
@@ -242,7 +243,10 @@ const DisclosureComponent: React.FC<IDisclosureComponent> = ({
                     {(isEditMode ? questionGroups : visibleQuestionGroups).map(
                       (group: any, groupIndex: number) => (
                         <div
-                          key={group.categoryId ?? `${group.category}-${groupIndex}`}
+                          key={
+                            group.categoryId ??
+                            `${group.category}-${groupIndex}`
+                          }
                           className="pb-2"
                         >
                           <div className="custom-disclosure-lbl-text pb-2">
@@ -271,21 +275,22 @@ const DisclosureComponent: React.FC<IDisclosureComponent> = ({
                                             itemIndex === groupIndex
                                               ? {
                                                   ...item,
-                                                  questions: item.questions?.map(
-                                                    (
-                                                      question: any,
-                                                      questionIndex: number,
-                                                    ) =>
-                                                      questionIndex === index
-                                                        ? {
-                                                            ...question,
-                                                            response: event
-                                                              .target.checked
-                                                              ? 'Yes'
-                                                              : '',
-                                                          }
-                                                        : question,
-                                                  ),
+                                                  questions:
+                                                    item.questions?.map(
+                                                      (
+                                                        question: any,
+                                                        questionIndex: number,
+                                                      ) =>
+                                                        questionIndex === index
+                                                          ? {
+                                                              ...question,
+                                                              response: event
+                                                                .target.checked
+                                                                ? 'Yes'
+                                                                : '',
+                                                            }
+                                                          : question,
+                                                    ),
                                                 }
                                               : item,
                                         ),

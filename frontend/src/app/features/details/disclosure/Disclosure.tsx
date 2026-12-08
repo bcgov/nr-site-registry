@@ -586,7 +586,10 @@ function disclosureEditPatch(graphQLPropertyName: string, value: any) {
     patch[`${prefix}AreaCode`] = phone.area;
     patch[`${prefix}No`] = phone.number;
   }
-  if (graphQLPropertyName === 'latitude' || graphQLPropertyName === 'longitude') {
+  if (
+    graphQLPropertyName === 'latitude' ||
+    graphQLPropertyName === 'longitude'
+  ) {
     const coordinate = splitCoordinate(text);
     const prefix = graphQLPropertyName === 'latitude' ? 'lat' : 'long';
     patch[`${prefix}Degrees`] = coordinate.degrees;

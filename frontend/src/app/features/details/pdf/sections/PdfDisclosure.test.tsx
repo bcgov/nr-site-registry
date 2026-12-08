@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import PdfDisclosure from './PdfDisclosure';
 
 jest.mock('@react-pdf/renderer', () => ({
   View: ({ children, ...props }: any) => <div {...props}>{children}</div>,
@@ -29,8 +30,6 @@ jest.mock('../../../../helpers/utility', () => ({
   formatDate: (val: any) => (val ? String(val) : '—'),
 }));
 
-import PdfDisclosure from './PdfDisclosure';
-
 const mockDisclosure = {
   id: '1',
   siteRegDateRecd: '2024-01-15',
@@ -59,9 +58,7 @@ const mockDisclosure = {
   questionGroups: [
     {
       category: 'Environmental',
-      questions: [
-        { question: 'Is there contamination?', response: 'Yes' },
-      ],
+      questions: [{ question: 'Is there contamination?', response: 'Yes' }],
     },
   ],
 };

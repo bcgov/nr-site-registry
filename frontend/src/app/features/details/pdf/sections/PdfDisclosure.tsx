@@ -99,55 +99,57 @@ const PdfDisclosure: React.FC<PdfDisclosureProps> = ({ disclosure }) => {
         {DISCLOSURE_REPORT_DISCLAIMER}
       </Text>
       {isEmpty ? (
-        <Text style={pdfStyles.noData}>No disclosure information recorded.</Text>
+        <Text style={pdfStyles.noData}>
+          No disclosure information recorded.
+        </Text>
       ) : (
         disclosures.map((item: DisclosureItem, index: number) => (
-        <View key={item.id ?? index} style={{ marginBottom: 15 }}>
-          {disclosures.length > 1 && (
-            <Text style={pdfStyles.subSectionTitle}>
-              Disclosure Statement {index + 1}
-            </Text>
-          )}
-
-          {disclosureDateFields.map((field) => {
-            const value = item[field.key];
-            if (value == null || value === '') {
-              return null;
-            }
-            return (
-              <PdfField
-                key={field.key}
-                label={field.label}
-                value={formatDate(value as string)}
-              />
-            );
-          })}
-
-          <LabeledFields
-            title="Officials"
-            item={item}
-            fields={officialFields}
-          />
-          <OwnerBlock item={item} />
-          <SiteInformation item={item} />
-
-          {item.siteProfileSchedule2Refs &&
-            item.siteProfileSchedule2Refs.length > 0 && (
-              <View style={{ marginTop: 8 }}>
-                <Text style={pdfStyles.subSectionTitle}>
-                  III Commercial and Industrial Purposes or Activities on Site
-                </Text>
-                <PdfTable
-                  columns={schedule2Columns}
-                  rows={item.siteProfileSchedule2Refs}
-                  rowKey={(row, i) => row.id ?? String(i)}
-                />
-              </View>
+          <View key={item.id ?? index} style={{ marginBottom: 15 }}>
+            {disclosures.length > 1 && (
+              <Text style={pdfStyles.subSectionTitle}>
+                Disclosure Statement {index + 1}
+              </Text>
             )}
 
-          <QuestionBlock item={item} />
-          <CommentBlock item={item} />
-        </View>
+            {disclosureDateFields.map((field) => {
+              const value = item[field.key];
+              if (value == null || value === '') {
+                return null;
+              }
+              return (
+                <PdfField
+                  key={field.key}
+                  label={field.label}
+                  value={formatDate(value as string)}
+                />
+              );
+            })}
+
+            <LabeledFields
+              title="Officials"
+              item={item}
+              fields={officialFields}
+            />
+            <OwnerBlock item={item} />
+            <SiteInformation item={item} />
+
+            {item.siteProfileSchedule2Refs &&
+              item.siteProfileSchedule2Refs.length > 0 && (
+                <View style={{ marginTop: 8 }}>
+                  <Text style={pdfStyles.subSectionTitle}>
+                    III Commercial and Industrial Purposes or Activities on Site
+                  </Text>
+                  <PdfTable
+                    columns={schedule2Columns}
+                    rows={item.siteProfileSchedule2Refs}
+                    rowKey={(row, i) => row.id ?? String(i)}
+                  />
+                </View>
+              )}
+
+            <QuestionBlock item={item} />
+            <CommentBlock item={item} />
+          </View>
         ))
       )}
     </PdfSection>

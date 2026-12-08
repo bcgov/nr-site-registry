@@ -3405,10 +3405,13 @@ async function syncDisclosureAnswers(
     return;
   }
   const questions = disclosure.questionGroups.flatMap(
-    (group: { questions?: Array<{ questionId?: string; response?: string }> }) =>
-      group?.questions ?? [],
+    (group: {
+      questions?: Array<{ questionId?: string; response?: string }>;
+    }) => group?.questions ?? [],
   );
-  const identified = questions.filter((question) => question?.questionId != null);
+  const identified = questions.filter(
+    (question) => question?.questionId != null,
+  );
   if (identified.length === 0) {
     return;
   }
@@ -3427,7 +3430,9 @@ async function syncDisclosureAnswers(
       await manager.remove(ProfileAnswers, answer);
     }
   }
-  const existingIds = new Set(existing.map((answer) => String(answer.questionId)));
+  const existingIds = new Set(
+    existing.map((answer) => String(answer.questionId)),
+  );
   const now = new Date();
   for (const questionId of yesIds) {
     if (existingIds.has(questionId)) {

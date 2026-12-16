@@ -3467,7 +3467,14 @@ async function updateDisclosureNames(
     [disclosure.ownerSpId, disclosure.ownerName],
   ];
   for (const [particId, name] of links) {
-    if (particId == null || particId === '' || typeof name !== 'string') {
+    // A blank name is how the public view hides a non-public participant.
+    // Writing it would clear PeopleOrgs.displayName.
+    if (
+      particId == null ||
+      particId === '' ||
+      typeof name !== 'string' ||
+      !name.trim()
+    ) {
       continue;
     }
     const partic = await manager.findOne(SitePartics, {

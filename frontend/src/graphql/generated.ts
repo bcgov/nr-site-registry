@@ -1551,6 +1551,16 @@ export type SiteRecordsForSrAction = {
   whoUpdated: Scalars['String']['input'];
 };
 
+export type SiteRegistry = {
+  __typename?: 'SiteRegistry';
+  initApprovalDate?: Maybe<Scalars['DateTime']['output']>;
+  lastApprovalDate?: Maybe<Scalars['DateTime']['output']>;
+  regFlag?: Maybe<Scalars['Float']['output']>;
+  regUserid?: Maybe<Scalars['String']['output']>;
+  siteId: Scalars['String']['output'];
+  tombstoneDate?: Maybe<Scalars['DateTime']['output']>;
+};
+
 export type SiteRiskCd = {
   __typename?: 'SiteRiskCd';
   code: Scalars['String']['output'];
@@ -1682,6 +1692,7 @@ export type Sites = {
   siteDocs: Array<SiteDocs>;
   sitePartics: Array<SitePartics>;
   siteProfiles: Array<SiteProfiles>;
+  siteRegistry?: Maybe<SiteRegistry>;
   siteRiskCode: Scalars['String']['output'];
   siteRiskCode2: SiteRiskCd;
   siteSubdivisions: SiteSubdivisions;

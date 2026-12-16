@@ -246,6 +246,7 @@ describe('SnapshotService', () => {
     siteRiskCode2: null,
     sstCode2: null,
     siteCrownLandContaminated: null,
+    siteRegistry: null,
     recentViewedSites: [],
     cart: [],
     folioContents: [],

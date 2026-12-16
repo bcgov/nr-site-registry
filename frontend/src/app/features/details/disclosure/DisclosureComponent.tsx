@@ -11,9 +11,10 @@ import { ApproveRejectButtons } from '../../../components/approve/ApproveReject'
 import { Button } from '../../../components/button/Button';
 import { v4 } from 'uuid';
 import { SRApprovalStatusEnum } from '../../../common/srApprovalStatusEnum';
-import { formatDate } from '../../../helpers/utility';
 import PanelWithUpDown from '../../../components/simple/PanelWithUpDown';
-import { Alert } from 'react-bootstrap';
+import DisclosureReadOnly from './DisclosureReadOnly';
+import { displayText } from './disclosureDisplay';
+import { formatDate } from '../../../helpers/utility';
 
 interface IDisclosureComponent {
   viewMode: SiteDetailsMode;
@@ -23,7 +24,7 @@ interface IDisclosureComponent {
     [key: string]: any;
   };
   disclosureStatementConfig: IFormField[][];
-  handleInputChange: (id: any, name: any, value: string | [Date, Date]) => void;
+  handleInputChange: (id: any, name: any, value: any) => void;
   handleTableChange: (id: any, event: any) => void;
   disclosureScheduleInternalConfig: any;
   disclosureScheduleExternalConfig: any;
@@ -61,6 +62,33 @@ const DisclosureComponent: React.FC<IDisclosureComponent> = ({
   showApproveRejectSection = showApproveRejectSection ?? false;
 
   approveRejectHandler = approveRejectHandler ?? (() => {});
+  const isEditMode = viewMode === SiteDetailsMode.EditMode;
+  const commentRows = isEditMode
+    ? disclosureCommentsConfig
+    : disclosureCommentsConfig
+        .map((row) =>
+          row.filter(
+            (field) =>
+              displayText(formData?.[field.graphQLPropertyName ?? '']) !== null,
+          ),
+        )
+        .filter((row) => row.length > 0);
+  const questionGroups = formData?.questionGroups ?? [];
+  const visibleQuestionGroups = questionGroups
+    .map((group: any) => ({
+      ...group,
+      questions: (group.questions ?? []).filter(
+        (question: any) => question.response === 'Yes',
+      ),
+    }))
+    .filter((group: any) => group.questions.length > 0);
+  const showQuestionSection = isEditMode
+    ? questionGroups.length > 0
+    : visibleQuestionGroups.length > 0;
+  const showComments =
+    isEditMode ||
+    commentRows.length > 0 ||
+    displayText(formData?.comments) !== null;
   return (
     <PanelWithUpDown
       firstChild={
@@ -113,16 +141,23 @@ const DisclosureComponent: React.FC<IDisclosureComponent> = ({
               aria-label="Disclosure Widget"
             >
               <div className={`mt-3`} key={v4()}>
-                {formData && (
+                {formData && isEditMode && (
                   <Form
                     formRows={disclosureStatementConfig}
                     formData={formData}
-                    editMode={viewMode === SiteDetailsMode.EditMode}
-                    srMode={viewMode === SiteDetailsMode.SRMode}
+                    editMode={true}
+                    srMode={false}
                     handleInputChange={(graphQLPropertyName, value) =>
                       handleInputChange(formData.id, graphQLPropertyName, value)
                     }
                     aria-label="Site Disclosure Statement"
+                  />
+                )}
+                {formData && !isEditMode && (
+                  <DisclosureReadOnly
+                    formData={formData}
+                    showEditableDates
+                    showReadOnlyDates
                   />
                 )}
               </div>
@@ -192,60 +227,98 @@ const DisclosureComponent: React.FC<IDisclosureComponent> = ({
               )}
             </div>
           </div>
-          <div className={`mb-3 px-3}`}>
-            <div
-              className={`mt-3 ${viewMode === SiteDetailsMode.SRMode ? 'px-4' : 'p-0'}`}
-            >
-              {
+          {showQuestionSection && (
+            <div className={`mb-3 px-3}`}>
+              <div
+                className={`mt-3 ${viewMode === SiteDetailsMode.SRMode ? 'px-4' : 'p-0'}`}
+              >
                 <Widget
-                  title={'SITE DISCLOSURE QUESTIONS ANSWERED WITH (YES)'}
+                  title={'Site Disclosure Questions'}
                   hideTable={true}
                   hideTitle={false}
                   handleCheckBoxChange={(event) => handleWidgetCheckBox(event)}
                   aria-label="Disclosure Widget"
                 >
-                  {formData?.siteProfileQA?.length > 0 ? (
-                    <div className="mt-3">
-                      <div className="d-flex pb-2">
-                        <div className="col-lg-6 col-md-6 col-sm-6 custom-disclosure-lbl-text">
-                          Questions
-                        </div>
-                        <div className="col-lg-6 col-md-6 col-sm-6 custom-disclosure-lbl-text">
-                          Categories
-                        </div>
-                      </div>
-                      {formData?.siteProfileQA?.map(
-                        (qa: any, index: number) => (
-                          <div className="d-flex" key={index}>
-                            <div className="col-lg-6 col-md-6 col-sm-6 custom-disclosure-input-text pb-2">
-                              {qa.question}
-                            </div>
-                            <div className="col-lg-6 col-md-6 col-sm-6 custom-disclosure-input-text">
-                              {qa.category}
-                            </div>
+                  <div className="mt-3">
+                    {(isEditMode ? questionGroups : visibleQuestionGroups).map(
+                      (group: any, groupIndex: number) => (
+                        <div
+                          key={
+                            group.categoryId ??
+                            `${group.category}-${groupIndex}`
+                          }
+                          className="pb-2"
+                        >
+                          <div className="custom-disclosure-lbl-text pb-2">
+                            {group.category}
                           </div>
-                        ),
-                      )}
-                    </div>
-                  ) : (
-                    <Alert
-                      variant={'info'}
-                      className={'d-block'}
-                      data-testid="No_Questions_Categories_found"
-                    >
-                      There is no questions and categories found for this site
-                      disclosure.
-                    </Alert>
-                  )}
+                          {group.questions?.map((qa: any, index: number) => (
+                            <div
+                              className="disclosure-question-row"
+                              key={qa.questionId ?? `${qa.question}-${index}`}
+                            >
+                              <div className="disclosure-question-text custom-disclosure-input-text">
+                                {qa.question}
+                              </div>
+                              {isEditMode ? (
+                                <label className="disclosure-question-answer custom-disclosure-input-text">
+                                  <input
+                                    type="checkbox"
+                                    checked={qa.response === 'Yes'}
+                                    aria-label={`Yes for ${qa.question}`}
+                                    onChange={(event) =>
+                                      handleInputChange(
+                                        formData.id,
+                                        'questionGroups',
+                                        questionGroups.map(
+                                          (item: any, itemIndex: number) =>
+                                            itemIndex === groupIndex
+                                              ? {
+                                                  ...item,
+                                                  questions:
+                                                    item.questions?.map(
+                                                      (
+                                                        question: any,
+                                                        questionIndex: number,
+                                                      ) =>
+                                                        questionIndex === index
+                                                          ? {
+                                                              ...question,
+                                                              response: event
+                                                                .target.checked
+                                                                ? 'Yes'
+                                                                : '',
+                                                            }
+                                                          : question,
+                                                    ),
+                                                }
+                                              : item,
+                                        ),
+                                      )
+                                    }
+                                  />{' '}
+                                  Yes
+                                </label>
+                              ) : (
+                                <div className="disclosure-question-answer custom-disclosure-input-text">
+                                  {qa.response}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ),
+                    )}
+                  </div>
                 </Widget>
-              }
+              </div>
             </div>
-          </div>
+          )}
           <div className={`mb-3 px-3}`}>
             <div
               className={`mt-3 ${viewMode === SiteDetailsMode.SRMode ? 'px-4' : 'p-0'}`}
             >
-              {formData && (
+              {formData && showComments && (
                 <Widget
                   title={'IV Additional Comments and Explanations'}
                   hideTable={true}
@@ -259,11 +332,11 @@ const DisclosureComponent: React.FC<IDisclosureComponent> = ({
                   aria-label="Disclosure Widget"
                 >
                   <div className="mt-3">
-                    {formData && (
+                    {commentRows.length > 0 && (
                       <Form
-                        formRows={disclosureCommentsConfig}
+                        formRows={commentRows}
                         formData={formData}
-                        editMode={viewMode === SiteDetailsMode.EditMode}
+                        editMode={isEditMode}
                         srMode={viewMode === SiteDetailsMode.SRMode}
                         handleInputChange={(graphQLPropertyName, value) =>
                           handleInputChange(

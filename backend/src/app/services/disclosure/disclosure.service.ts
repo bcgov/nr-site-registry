@@ -1,6 +1,6 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { SiteProfiles } from '../../entities/siteProfiles.entity';
 import { LoggerService } from '../../logger/logger.service';
 import { UserActionEnum } from '../../common/userActionEnum';
@@ -10,6 +10,17 @@ import { SnapshotsService } from '../snapshot/snapshot.service';
 import { UserTypeEum } from '../../common/userType';
 import { SiteProfilesDTO } from '../../dto/disclosure.dto';
 import { ProfileQuestions } from '../../entities/profileQuestions.entity';
+import { SiteProfileOwners } from '../../entities/siteProfileOwners.entity';
+import { SitePartics } from '../../entities/sitePartics.entity';
+import { SiteSubdivisions } from '../../entities/siteSubdivisions.entity';
+import { ProfileAnswers } from '../../entities/profileAnswers.entity';
+import {
+  buildPublicDisclosure,
+  DisclosureAnswerSource,
+  DisclosureParticipantSource,
+  DisclosureQuestionSource,
+  DisclosureSubdivisionSource,
+} from './publicDisclosure';
 
 @Injectable()
 export class DisclosureService {
@@ -18,6 +29,14 @@ export class DisclosureService {
     private readonly disclosureRepository: Repository<SiteProfiles>,
     @InjectRepository(ProfileQuestions)
     private readonly profileQuestionsRepository: Repository<ProfileQuestions>,
+    @InjectRepository(SiteProfileOwners)
+    private readonly ownersRepository: Repository<SiteProfileOwners>,
+    @InjectRepository(SitePartics)
+    private readonly participantsRepository: Repository<SitePartics>,
+    @InjectRepository(SiteSubdivisions)
+    private readonly subdivisionsRepository: Repository<SiteSubdivisions>,
+    @InjectRepository(ProfileAnswers)
+    private readonly profileAnswersRepository: Repository<ProfileAnswers>,
     private readonly sitesLogger: LoggerService,
     private snapshotService: SnapshotsService,
   ) {}
@@ -43,7 +62,7 @@ export class DisclosureService {
       if (user?.identity_provider === UserTypeEum.IDIR) {
         result = await this.disclosureRepository.find({
           where: { siteId },
-          relations: ['siteProfileLandUses'],
+          relations: ['siteProfileLandUses', 'profileAnswers'],
         });
 
         if (showPending) {
@@ -78,53 +97,48 @@ export class DisclosureService {
       if (!result?.length) {
         return [];
       } else {
-        const isExternalUser = user?.identity_provider !== UserTypeEum.IDIR;
-
-        const enrichedResults = await Promise.all(
-          result.map(async (profile) => {
-            let siteProfileQA: { question: string; category: string }[];
-
-            if (isExternalUser && profile.profileAnswers?.length) {
-              siteProfileQA = profile.profileAnswers
-                .filter((pa) => pa.question)
-                .map((pa) => ({
-                  question: pa.question?.description,
-                  category: pa.question?.category?.description,
-                }));
-            } else {
-              siteProfileQA = await this.profileQuestionsRepository
-                .createQueryBuilder('pq')
-                .distinct(true)
-                .innerJoin('pq.profileAnswers', 'pa')
-                .innerJoin('pq.category', 'pc')
-                .where(
-                  'pa.siteId = :siteId AND pa.sprofDateCompleted = :sprofDateCompleted',
-                  { siteId, sprofDateCompleted: profile.dateCompleted },
-                )
-                .select([
-                  'pq.description AS question',
-                  'pc.description AS category',
-                ])
-                .getRawMany();
-            }
-
-            return {
-              ...profile,
-              siteProfileQA,
-              srAction: profile.srAction === SRApprovalStatusEnum.PUBLIC,
-              siteProfileSchedule2Refs: profile?.siteProfileLandUses?.map(
-                (ref) => ({
-                  ...ref,
-                  id: profile.siteId + '-' + ref.lutCode,
-                  schedule2ReferenceCode: ref.lutCode,
-                  userAction: ref.userAction ?? UserActionEnum.DEFAULT,
-                  srValue: ref.srAction === SRApprovalStatusEnum.PUBLIC,
-                  srAction: ref.srAction,
-                }),
-              ),
-            };
-          }),
+        result.sort(
+          (left, right) =>
+            new Date(right.dateCompleted).getTime() -
+            new Date(left.dateCompleted).getTime(),
         );
+        const [questions, owners, subdivisions, participants, storedAnswers] =
+          await this.loadDisclosureContext(siteId, result);
+
+        const enrichedResults = result.map((profile) => {
+          const publicView = buildPublicDisclosure({
+            profile,
+            questions,
+            answers: answersForProfile(profile, storedAnswers),
+            owners: owners.filter((owner) =>
+              sameInstant(owner.dateCompleted, profile.dateCompleted),
+            ),
+            participants,
+            subdivisions,
+          });
+          const {
+            plannedActivityComment: _plannedActivityComment,
+            siteDisclosureComment: _siteDisclosureComment,
+            govDocumentsComment: _govDocumentsComment,
+            ...displayFields
+          } = publicView;
+
+          return {
+            ...profile,
+            ...displayFields,
+            srAction: profile.srAction === SRApprovalStatusEnum.PUBLIC,
+            siteProfileSchedule2Refs: profile?.siteProfileLandUses?.map(
+              (ref) => ({
+                ...ref,
+                id: profile.siteId + '-' + ref.lutCode,
+                schedule2ReferenceCode: ref.lutCode,
+                userAction: ref.userAction ?? UserActionEnum.DEFAULT,
+                srValue: ref.srAction === SRApprovalStatusEnum.PUBLIC,
+                srAction: ref.srAction,
+              }),
+            ),
+          };
+        });
         this.sitesLogger.log(
           'DisclosureService.getSiteDisclosureBySiteId() end',
         );
@@ -144,4 +158,111 @@ export class DisclosureService {
       );
     }
   }
+
+  private async loadDisclosureContext(
+    siteId: string,
+    profiles: SiteProfiles[],
+  ) {
+    const [questionRows, ownerRows, subdivisionRows, answerRows] =
+      await Promise.all([
+        this.profileQuestionsRepository.find({ relations: ['category'] }),
+        this.ownersRepository.find({ where: { siteId } }),
+        this.subdivisionsRepository.find({
+          where: { siteId },
+          relations: ['subdivision'],
+        }),
+        this.profileAnswersRepository.find({ where: { siteId } }),
+      ]);
+
+    const participantIds = new Set<string>();
+    for (const profile of profiles) {
+      for (const id of [
+        profile.completorParticId,
+        profile.contactParticId,
+        profile.rwmParticId,
+        profile.siteRegParticId,
+      ]) {
+        if (id != null && `${id}` !== '') {
+          participantIds.add(String(id));
+        }
+      }
+    }
+    for (const owner of ownerRows) {
+      if (owner.spId) {
+        participantIds.add(String(owner.spId));
+      }
+    }
+
+    const participantRows = participantIds.size
+      ? await this.participantsRepository.find({
+          where: { id: In([...participantIds]) },
+          relations: ['psnorg'],
+        })
+      : [];
+
+    const questions: DisclosureQuestionSource[] = questionRows.map(
+      (question) => ({
+        id: String(question.id),
+        description: question.description,
+        sequenceNo: question.sequenceNo,
+        effectiveDate: question.effectiveDate,
+        expiryDate: question.expiryDate,
+        categoryId: String(question.categoryId),
+        categoryDescription: question.category?.description ?? '',
+        categorySequence: question.category?.sequenceNo ?? 0,
+      }),
+    );
+    const participants: DisclosureParticipantSource[] = participantRows.map(
+      (participant) => ({
+        id: String(participant.id),
+        displayName: participant.psnorg?.displayName ?? null,
+        srAction: participant.srAction ?? null,
+      }),
+    );
+    const subdivisions: DisclosureSubdivisionSource[] = subdivisionRows.map(
+      (row) => ({
+        pid: row.subdivision?.pid ?? null,
+        srAction: row.srAction ?? null,
+      }),
+    );
+
+    return [
+      questions,
+      ownerRows,
+      subdivisions,
+      participants,
+      answerRows,
+    ] as const;
+  }
+}
+
+function answersForProfile(
+  profile: {
+    dateCompleted: Date | string;
+    profileAnswers?: Array<{
+      questionId?: string;
+      question?: { id?: string };
+    }>;
+  },
+  storedAnswers: ProfileAnswers[],
+): DisclosureAnswerSource[] {
+  const embedded = (profile.profileAnswers ?? [])
+    .map((answer) => ({
+      questionId: String(answer.questionId ?? answer.question?.id ?? ''),
+    }))
+    .filter((answer) => answer.questionId !== '');
+  if (embedded.length > 0) {
+    return embedded;
+  }
+  return storedAnswers
+    .filter((answer) =>
+      sameInstant(answer.sprofDateCompleted, profile.dateCompleted),
+    )
+    .map((answer) => ({ questionId: String(answer.questionId) }));
+}
+
+function sameInstant(left: Date | string, right: Date | string): boolean {
+  const leftTime = new Date(left).getTime();
+  const rightTime = new Date(right).getTime();
+  return !Number.isNaN(leftTime) && leftTime === rightTime;
 }

@@ -412,6 +412,7 @@ const Notations: React.FC<IComponentProps> = ({ showPending = false }) => {
       if (
         key === 'completionDate' ||
         key === 'requirementDueDate' ||
+        key === 'requirementReceivedDate' ||
         key === 'eventDate'
       ) {
         const date = new Date(value);
@@ -921,6 +922,7 @@ const Notations: React.FC<IComponentProps> = ({ showPending = false }) => {
       completionDate: null,
       eclsCode: '',
       requirementDueDate: null,
+      requirementReceivedDate: null,
       requiredAction: '',
       note: '',
       apiAction: UserActionEnum.added,

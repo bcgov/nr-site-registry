@@ -115,6 +115,10 @@ const PdfNotations: React.FC<PdfNotationsProps> = ({
         />
         <PdfField
           label="Required Date"
+          value={formatDate(notation.requirementDueDate ?? null)}
+        />
+        <PdfField
+          label="Requirement Received Date"
           value={formatDate(notation.requirementReceivedDate ?? null)}
         />
         <PdfField
@@ -123,10 +127,6 @@ const PdfNotations: React.FC<PdfNotationsProps> = ({
         />
         <PdfField label="Required Action" value={notation.requiredAction} />
         <PdfField label="Note" value={notation.note} />
-        <PdfField
-          label="Requirement Due Date"
-          value={formatDate(notation.requirementDueDate ?? null)}
-        />
 
         {(notation.notationParticipant ?? []).length > 0 && (
           <View style={{ marginTop: 4 }}>

@@ -7,6 +7,7 @@ import { plainToInstance } from 'class-transformer';
 import { UserActionEnum } from '../../common/userActionEnum';
 import { SRApprovalStatusEnum } from '../../common/srApprovalStatusEnum';
 import { EventPartics } from '../../entities/eventPartics.entity';
+import { ConditionsText } from '../../entities/conditionsText.entity';
 import { LoggerService } from '../../logger/logger.service';
 import { SnapshotsService } from '../snapshot/snapshot.service';
 import { UserTypeEum } from '../../common/userType';
@@ -18,6 +19,8 @@ export class NotationService {
     private notationRepository: Repository<Events>,
     @InjectRepository(EventPartics)
     private notationParticRepository: Repository<EventPartics>,
+    @InjectRepository(ConditionsText)
+    private conditionsTextRepository: Repository<ConditionsText>,
     private snapshotService: SnapshotsService,
     private readonly sitesLogger: LoggerService,
   ) {}
@@ -95,6 +98,21 @@ export class NotationService {
       if (!events?.length) {
         return [];
       } else {
+        const eventIds = events.map((event) => String(event.id));
+        const conditionsTexts =
+          eventIds.length > 0
+            ? await this.conditionsTextRepository.find({
+                where: { eventId: In(eventIds) },
+              })
+            : [];
+        const conditionsTextMap = conditionsTexts.reduce(
+          (map, conditionsText) => {
+            map[String(conditionsText.eventId)] = conditionsText;
+            return map;
+          },
+          {} as { [key: string]: ConditionsText },
+        );
+
         // Create a mapping from event ID to its participants for quick lookup
         const eventParticsMap =
           eventPartics.length > 0 &&
@@ -113,6 +131,10 @@ export class NotationService {
         const transformedObjects = events?.map((event) => {
           // Get participants for the current event
           const eventParticsForEvent = eventParticsMap[event.id] || [];
+          const conditionsComment =
+            conditionsTextMap[String(event.id)]?.conditionsComment?.trim();
+          const requiredAction =
+            conditionsComment || event?.requiredAction?.trim() || null;
 
           return {
             id: event.id,
@@ -129,7 +151,7 @@ export class NotationService {
             requirementReceivedDate:
               event.requirementReceivedDate &&
               new Date(event.requirementReceivedDate).toISOString(),
-            requiredAction: event?.requiredAction?.trim(),
+            requiredAction,
             note: event?.note?.trim(),
             etypCode: event?.etypCode,
             eclsCode: event?.eclsCode,

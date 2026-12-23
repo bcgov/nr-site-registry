@@ -13,6 +13,7 @@ import { SiteSubdivisions } from '../../entities/siteSubdivisions.entity';
 import { SiteProfiles } from '../../entities/siteProfiles.entity';
 import { HistoryLog } from '../../entities/siteHistoryLog.entity';
 import { Events } from '../../entities/events.entity';
+import { ConditionsText } from '../../entities/conditionsText.entity';
 import { SiteDocs } from '../../entities/siteDocs.entity';
 import { SaveSiteDetailsDTO } from '../../dto/saveSiteDetails.dto';
 import { LandHistoryService } from '../landHistory/landHistory.service';
@@ -1968,6 +1969,55 @@ describe('SiteService', () => {
       );
     });
 
+    it('saves conditions_text when a new notation includes required actions', async () => {
+      const events = [
+        {
+          apiAction: UserActionEnum.ADDED,
+          id: '1',
+          siteId: '1',
+          psnorgId: '1',
+          requiredAction:
+            'A STATEMENT SIGNED BY AN AP MUST BE SUBMITTED TO THE DIRECTOR EVERY YEAR.',
+          note: null,
+          etypCode: 'RIAIP',
+          eclsCode: 'EMA',
+          srAction: 'false',
+          userAction: UserActionEnum.ADDED,
+          whenCreated: new Date(),
+          whenUpdated: new Date(),
+          notationParticipant: [
+            {
+              apiAction: UserActionEnum.ADDED,
+              eventParticId: 'xxx-xxx',
+              eventId: '1',
+              eprCode: 'RVB',
+              psnorgId: '1',
+              displayName: 'SAGER, J.',
+              srAction: 'false',
+              userAction: UserActionEnum.ADDED,
+            },
+          ],
+        },
+      ];
+
+      await siteService.processEvents(
+        events,
+        { givenName: 'Test User' },
+        entityManager,
+        '1',
+      );
+
+      expect(entityManager.save).toHaveBeenCalledWith(
+        ConditionsText,
+        expect.objectContaining({
+          eventId: '2',
+          conditionsComment:
+            'A STATEMENT SIGNED BY AN AP MUST BE SUBMITTED TO THE DIRECTOR EVERY YEAR.',
+          whoCreated: 'Test User',
+        }),
+      );
+    });
+
     it('should update existing events and participants', async () => {
       const events = [
         {
@@ -2007,6 +2057,54 @@ describe('SiteService', () => {
         Events,
         { id: '1' },
         expect.any(Object),
+      );
+    });
+
+    it('updates conditions_text when an existing notation required action changes', async () => {
+      (entityManager.findOne as jest.Mock).mockResolvedValueOnce({
+        eventId: '1',
+        conditionsComment: 'OLD REQUIRED ACTION',
+        whoCreated: 'Original User',
+        whenCreated: new Date('2020-01-01T00:00:00.000Z'),
+        rwmFlag: 50,
+      });
+
+      const events = [
+        {
+          apiAction: UserActionEnum.UPDATED,
+          id: '1',
+          etypCode: 'RIIR',
+          eclsCode: 'EMA',
+          requiredAction: 'UPDATED REQUIRED ACTION',
+          notationParticipant: [
+            {
+              apiAction: UserActionEnum.ADDED,
+              eventParticId: 'xxx-xxx',
+              eventId: '1',
+              eprCode: 'RVB',
+              psnorgId: '1',
+              displayName: 'SAGER, J.',
+              srAction: 'false',
+              userAction: UserActionEnum.ADDED,
+            },
+          ],
+        },
+      ];
+
+      await siteService.processEvents(
+        events,
+        { givenName: 'Updated User' },
+        entityManager,
+        '1',
+      );
+
+      expect(entityManager.save).toHaveBeenCalledWith(
+        ConditionsText,
+        expect.objectContaining({
+          eventId: '1',
+          conditionsComment: 'UPDATED REQUIRED ACTION',
+          whoUpdated: 'Updated User',
+        }),
       );
     });
 

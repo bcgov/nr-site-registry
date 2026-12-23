@@ -16,6 +16,7 @@ import { Sites } from '../../entities/sites.entity';
 import { SiteUtil } from '../../utils/site.util';
 import { SaveSiteDetailsDTO } from '../../dto/saveSiteDetails.dto';
 import { Events } from '../../entities/events.entity';
+import { ConditionsText } from '../../entities/conditionsText.entity';
 import { EventPartics } from '../../entities/eventPartics.entity';
 import { SitePartics } from '../../entities/sitePartics.entity';
 import { SiteDocs } from '../../entities/siteDocs.entity';
@@ -1591,6 +1592,11 @@ export class SiteService {
           id: string;
           changes: Partial<EventPartics>;
         }[] = [];
+        const requiredActionUpdates: {
+          eventId: string;
+          requiredAction: string | null | undefined;
+          rwmFlag?: number | null;
+        }[] = [];
 
         // Process participants based on their action
         const processParticipants = async (
@@ -1699,6 +1705,11 @@ export class SiteService {
                 whenUpdated: currentDate,
                 whoUpdated: userInfo ? userInfo.givenName : '',
               });
+              requiredActionUpdates.push({
+                eventId: notationId,
+                requiredAction: notation.requiredAction,
+                rwmFlag: event.rwmFlag,
+              });
               break;
 
             case UserActionEnum.UPDATED:
@@ -1722,6 +1733,11 @@ export class SiteService {
                     whenUpdated: new Date(),
                     whoUpdated: userInfo ? userInfo.givenName : '',
                   },
+                });
+                requiredActionUpdates.push({
+                  eventId: notation.id,
+                  requiredAction: notation.requiredAction,
+                  rwmFlag: existingEvent.rwmFlag,
                 });
               } else {
                 this.sitesLogger.log(
@@ -1838,12 +1854,69 @@ export class SiteService {
             ),
           );
         }
+
+        await this.syncConditionsText(
+          requiredActionUpdates,
+          userInfo,
+          transactionalEntityManager,
+        );
       }
     } catch (error) {
       throw new HttpException(
         `Failed to process site notations.`,
         HttpStatus.NOT_FOUND,
       );
+    }
+  }
+
+  private async syncConditionsText(
+    requiredActionUpdates: {
+      eventId: string;
+      requiredAction: string | null | undefined;
+      rwmFlag?: number | null;
+    }[],
+    userInfo: any,
+    transactionalEntityManager: EntityManager,
+  ) {
+    const actor = userInfo?.givenName ?? '';
+    for (const update of requiredActionUpdates) {
+      if (update.requiredAction === undefined) {
+        continue;
+      }
+
+      const comment = update.requiredAction?.trim() ?? '';
+      const existing = await transactionalEntityManager.findOne(ConditionsText, {
+        where: { eventId: update.eventId },
+      });
+
+      if (!comment) {
+        if (existing) {
+          await transactionalEntityManager.delete(ConditionsText, {
+            eventId: update.eventId,
+          });
+        }
+        continue;
+      }
+
+      const now = new Date();
+      if (existing) {
+        await transactionalEntityManager.save(ConditionsText, {
+          ...existing,
+          conditionsComment: comment,
+          whoUpdated: actor,
+          whenUpdated: now,
+        });
+      } else {
+        await transactionalEntityManager.save(ConditionsText, {
+          eventId: update.eventId,
+          conditionsComment: comment,
+          whoCreated: actor,
+          whoUpdated: actor,
+          whenCreated: now,
+          whenUpdated: now,
+          rwmFlag: update.rwmFlag ?? 50,
+        });
+      }
     }
   }
 

@@ -92,6 +92,18 @@ export const GetNotationConfig = () => {
         customEditInputTextCss: 'custom-notation-edit-dateInput',
       },
       {
+        type: FormFieldType.Date,
+        label: 'Requirement Received Date',
+        placeholder: 'MM/DD/YY',
+        graphQLPropertyName: 'requirementReceivedDate',
+        value: '',
+        colSize: 'col-lg-3 col-md-6 col-sm-12',
+        customLabelCss: 'custom-notation-lbl-text',
+        customInputTextCss: 'custom-notation-input-text',
+        customEditLabelCss: 'custom-notation-edit-label',
+        customEditInputTextCss: 'custom-notation-edit-dateInput',
+      },
+      {
         type: FormFieldType.DropDown,
         label: 'Ministry Contact',
         placeholder: 'Ministry Contact',
@@ -236,6 +248,21 @@ export const GetNotationConfig = () => {
     ],
     [
       {
+        type: FormFieldType.Date,
+        label: 'Requirement Received Date',
+        placeholder: 'MM/DD/YY',
+        graphQLPropertyName: 'requirementReceivedDate',
+        value: '',
+        colSize: 'col-lg-4 col-md-4 col-sm-12',
+        customLabelCss: 'custom-notation-lbl-text',
+        customInputTextCss: 'custom-notation-input-text',
+        customEditLabelCss: 'custom-notation-edit-label',
+        customEditInputTextCss:
+          'custom-notation-edit-dateInput .rs-input .rs-input-group-addon',
+      },
+    ],
+    [
+      {
         type: FormFieldType.Text,
         label: 'Required Actions',
         placeholder: 'Required Actions',
@@ -249,7 +276,7 @@ export const GetNotationConfig = () => {
         validation: {
           required: true,
           customMessage: 'Required Actions is required.',
-          maxLength: 500,
+          maxLength: 2000,
         },
       },
     ],
@@ -359,6 +386,21 @@ export const GetNotationConfig = () => {
         graphQLPropertyName: 'completionDate',
         value: [],
         colSize: 'col-xxl-2 col-xl-2 col-lg-4 col-md-4 col-sm-12 col-xs-12',
+        customLabelCss: 'custom-notation-lbl-text',
+        customInputTextCss: 'custom-notation-input-text',
+        customEditLabelCss: 'custom-notation-edit-label',
+        customEditInputTextCss:
+          'custom-notation-edit-dateInput .rs-input .rs-input-group-addon',
+      },
+    ],
+    [
+      {
+        type: FormFieldType.Date,
+        label: 'Requirement Received Date',
+        placeholder: 'MM/DD/YY',
+        graphQLPropertyName: 'requirementReceivedDate',
+        value: [],
+        colSize: 'col-xxl-3 col-xl-3 col-lg-4 col-md-4 col-sm-12 col-xs-12',
         customLabelCss: 'custom-notation-lbl-text',
         customInputTextCss: 'custom-notation-input-text',
         customEditLabelCss: 'custom-notation-edit-label',

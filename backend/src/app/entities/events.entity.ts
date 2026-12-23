@@ -58,7 +58,7 @@ export class Events extends ChangeAuditEntity {
   @Column('character varying', {
     name: 'required_action',
     nullable: true,
-    length: 500,
+    length: 2000,
   })
   requiredAction: string | null;
 

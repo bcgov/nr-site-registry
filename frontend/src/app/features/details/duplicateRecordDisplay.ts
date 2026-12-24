@@ -53,15 +53,21 @@ export const flattenDocumentsForSave = (documents: any[] = []) => {
   return documents.flatMap((document) => {
     const authors: DocumentAuthor[] = document?.authors ?? [];
     if (authors.length === 0) {
-      const { authors: _authors, authorNames: _authorNames, ...rest } =
-        document ?? {};
+      const {
+        authors: _authors,
+        authorNames: _authorNames,
+        ...rest
+      } = document ?? {};
       return [rest];
     }
 
     return authors.map((author) => {
       const isPrimaryAuthor = author.docParticId === document.docParticId;
-      const { authors: _authors, authorNames: _authorNames, ...rest } =
-        document;
+      const {
+        authors: _authors,
+        authorNames: _authorNames,
+        ...rest
+      } = document;
       return {
         ...rest,
         docParticId: author.docParticId,
@@ -98,9 +104,7 @@ export const flattenParticipantsForSave = (participants: any[] = []) => {
         ...rest,
         particRoleId: role.particRoleId,
         prCode: isPrimaryRole ? participant.prCode : role.prCode,
-        description: isPrimaryRole
-          ? participant.description
-          : role.description,
+        description: isPrimaryRole ? participant.description : role.description,
         srAction: role.srAction ?? participant.srAction,
         srValue: role.srValue ?? participant.srValue,
       };

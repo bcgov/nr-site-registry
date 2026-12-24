@@ -59,9 +59,9 @@ describe('duplicate record display helpers', () => {
     expect(flattened).toHaveLength(2);
     expect(flattened.map((row) => row.docParticId)).toEqual(['273', '275']);
     expect(flattened.every((row) => row.id === '93')).toBe(true);
-    expect(flattened.every((row) => row.apiAction === UserActionEnum.updated)).toBe(
-      true,
-    );
+    expect(
+      flattened.every((row) => row.apiAction === UserActionEnum.updated),
+    ).toBe(true);
   });
 
   it('flattens grouped participants back to one save row per role', () => {

@@ -6,8 +6,9 @@ describe('parcelDescriptionsConfig', () => {
       expect.arrayContaining(['dateNoted', 'sprofDateCompleted']),
     );
     expect(
-      columns.find((column) => column.graphQLPropertyName === 'sprofDateCompleted')
-        ?.displayName,
+      columns.find(
+        (column) => column.graphQLPropertyName === 'sprofDateCompleted',
+      )?.displayName,
     ).toBe('Site Profile Completed');
   });
 });

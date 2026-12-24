@@ -88,7 +88,7 @@ const ParticipantTable: React.FC<IParticipantTableProps> = ({
         }
         srMode={viewMode === SiteDetailsMode.SRMode}
         hideWidgetCheckbox={true}
-        primaryKeycolumnName="particRoleId"
+        primaryKeycolumnName="id"
         sortControl={sortControl}
       >
         {viewMode === SiteDetailsMode.EditMode &&

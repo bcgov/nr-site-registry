@@ -2655,6 +2655,16 @@ describe('SiteService', () => {
       expect(result.siteSubdivCount).toBe(0);
     });
 
+    it('counts distinct documents rather than document author links', async () => {
+      jest.spyOn(siteRepository, 'query').mockResolvedValue(mockQueryResult);
+
+      await siteService.getSiteInsights('36');
+
+      const sql = (siteRepository.query as jest.Mock).mock.calls[0][0] as string;
+      expect(sql).toEqual(expect.stringContaining('COUNT(sd.id)'));
+      expect(sql).not.toEqual(expect.stringContaining('site_doc_partics'));
+    });
+
     it('should include sr_action filter for non-pending (public) view', async () => {
       jest.spyOn(siteRepository, 'query').mockResolvedValue(mockQueryResult);
 

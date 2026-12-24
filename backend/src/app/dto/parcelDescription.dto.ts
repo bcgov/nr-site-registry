@@ -32,6 +32,7 @@ export class ParcelDescriptionDto {
     landDescription: string | null,
     userAction: string | null,
     srAction: string | null,
+    sprofDateCompleted: Date | null = null,
   ) {
     this.id = id ? id : '';
     this.descriptionType = descriptionType
@@ -39,6 +40,7 @@ export class ParcelDescriptionDto {
       : ParcelDescriptionType.Unknown;
     this.idPinNumber = idPinNumber ? idPinNumber : 'Unknown';
     this.dateNoted = dateNoted;
+    this.sprofDateCompleted = sprofDateCompleted;
     this.landDescription = landDescription ? landDescription : '';
     this.userAction = userAction ? userAction : '';
     this.srAction = srAction ? srAction : '';
@@ -59,6 +61,10 @@ export class ParcelDescriptionDto {
   @Field()
   @IsDate()
   dateNoted: Date;
+
+  @Field({ nullable: true })
+  @IsDate()
+  sprofDateCompleted: Date | null;
 
   @Field()
   @IsString()

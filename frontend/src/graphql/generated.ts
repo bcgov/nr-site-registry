@@ -174,9 +174,23 @@ export type DocParticRoleCd = {
   description: Scalars['String']['output'];
 };
 
+export type DocumentAuthorDto = {
+  __typename?: 'DocumentAuthorDto';
+  apiAction?: Maybe<Scalars['String']['output']>;
+  displayName?: Maybe<Scalars['String']['output']>;
+  docParticId?: Maybe<Scalars['String']['output']>;
+  organizationName?: Maybe<Scalars['String']['output']>;
+  psnorgId?: Maybe<Scalars['String']['output']>;
+  srAction?: Maybe<Scalars['String']['output']>;
+  srValue?: Maybe<Scalars['Boolean']['output']>;
+  userAction?: Maybe<Scalars['String']['output']>;
+};
+
 export type DocumentDto = {
   __typename?: 'DocumentDto';
   apiAction?: Maybe<Scalars['String']['output']>;
+  authorNames?: Maybe<Scalars['String']['output']>;
+  authors?: Maybe<Array<DocumentAuthorDto>>;
   bucketId?: Maybe<Scalars['String']['output']>;
   displayName?: Maybe<Scalars['String']['output']>;
   docParticId?: Maybe<Scalars['String']['output']>;
@@ -739,6 +753,7 @@ export type ParcelDescriptionDto = {
   id: Scalars['String']['output'];
   idPinNumber: Scalars['String']['output'];
   landDescription: Scalars['String']['output'];
+  sprofDateCompleted?: Maybe<Scalars['DateTime']['output']>;
   srAction: Scalars['String']['output'];
   srValue: Scalars['Boolean']['output'];
   userAction: Scalars['String']['output'];
@@ -1260,6 +1275,17 @@ export type SiteInsightsDto = {
   siteSubdivCount: Scalars['Int']['output'];
 };
 
+export type SiteParticRoleDto = {
+  __typename?: 'SiteParticRoleDto';
+  apiAction?: Maybe<Scalars['String']['output']>;
+  description: Scalars['String']['output'];
+  particRoleId: Scalars['String']['output'];
+  prCode: Scalars['String']['output'];
+  srAction?: Maybe<Scalars['String']['output']>;
+  srValue?: Maybe<Scalars['Boolean']['output']>;
+  userAction?: Maybe<Scalars['String']['output']>;
+};
+
 export type SiteParticRoles = {
   __typename?: 'SiteParticRoles';
   prCode: Scalars['String']['output'];
@@ -1306,6 +1332,8 @@ export type SiteParticsDto = {
   particRoleId: Scalars['String']['output'];
   prCode: Scalars['String']['output'];
   psnorgId: Scalars['String']['output'];
+  roleDescriptions?: Maybe<Scalars['String']['output']>;
+  roles?: Maybe<Array<SiteParticRoleDto>>;
   siteId: Scalars['String']['output'];
   srAction?: Maybe<Scalars['String']['output']>;
   srValue?: Maybe<Scalars['Boolean']['output']>;

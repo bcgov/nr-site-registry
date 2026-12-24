@@ -181,6 +181,11 @@ const Document: React.FC<IDocumentProps> = ({
             }
             aria-label="Sort Notation Form"
           />
+          {document?.authors?.length > 1 && (
+            <p className="custom-document-input-text px-2">
+              Authors: {document.authorNames || document.displayName}
+            </p>
+          )}
           {userType === UserType.Internal && (
             <p className="sr-time-stamp">{srTimeStamp}</p>
           )}

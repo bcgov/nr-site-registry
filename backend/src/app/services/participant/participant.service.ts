@@ -78,28 +78,47 @@ export class ParticipantService {
       if (!result?.length) {
         return [];
       } else {
-        // Transform the fetched site participants into the desired format
-        const transformedObjects = result?.flatMap((item) =>
-          item.siteParticRoles.map((role) => ({
-            particRoleId: role.id,
-            id: item.id,
-            siteId: item.siteId,
-            psnorgId: item.psnorgId,
-            effectiveDate:
-              item.effectiveDate && new Date(item.effectiveDate).toISOString(),
-            endDate: item.endDate ? new Date(item.endDate).toISOString() : null,
-            note: item.note?.trim() || '', // Ensure note is trimmed and defaults to an empty string if null
-            displayName: item.psnorg?.displayName?.trim() || '', // Safely access displayName with default value
-            prCode: role.prCode.trim(),
-            description: role.prCode2?.description?.trim() || '', // Safely access description with default value
-            srValue:
-              item.srAction === SRApprovalStatusEnum.PUBLIC ||
-              role.srAction === SRApprovalStatusEnum.PUBLIC
-                ? true
-                : false,
-            srAction: role.srAction,
-          })),
-        );
+        // Return one participant per site_partics.id, with every role retained.
+        const transformedObjects = result
+          ?.filter((item) => item.siteParticRoles?.length)
+          .map((item) => {
+            const roles = item.siteParticRoles.map((role) => ({
+              particRoleId: role.id,
+              prCode: role.prCode?.trim() || '',
+              description: role.prCode2?.description?.trim() || '',
+              srAction: role.srAction,
+              srValue: role.srAction === SRApprovalStatusEnum.PUBLIC,
+            }));
+            const firstRole = roles[0];
+            const roleDescriptions = roles
+              .map((role) => role.description || role.prCode)
+              .filter((name) => name?.trim())
+              .join(', ');
+            return {
+              particRoleId: firstRole.particRoleId,
+              id: item.id,
+              siteId: item.siteId,
+              psnorgId: item.psnorgId,
+              effectiveDate:
+                item.effectiveDate &&
+                new Date(item.effectiveDate).toISOString(),
+              endDate: item.endDate
+                ? new Date(item.endDate).toISOString()
+                : null,
+              note: item.note?.trim() || '',
+              displayName: item.psnorg?.displayName?.trim() || '',
+              prCode: firstRole.prCode,
+              description: roleDescriptions,
+              roleDescriptions,
+              roles,
+              srValue:
+                item.srAction === SRApprovalStatusEnum.PUBLIC ||
+                firstRole.srValue
+                  ? true
+                  : false,
+              srAction: firstRole.srAction,
+            };
+          });
 
         // Convert the transformed objects into DTOs
         const sitePartics = plainToInstance(SiteParticsDto, transformedObjects);

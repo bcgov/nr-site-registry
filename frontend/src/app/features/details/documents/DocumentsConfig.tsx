@@ -66,11 +66,10 @@ export const GetDocumentsConfig = () => {
         },
       },
       {
-        type: FormFieldType.DropDownWithSearch,
+        type: FormFieldType.Text,
         label: 'Author',
         placeholder: 'Author....',
-        graphQLPropertyName: 'psnorgId',
-        options: [],
+        graphQLPropertyName: 'authorNames',
         value: '',
         colSize:
           'col-lg-3 col-md-3 col-sm-12 d-none d-xl-block d-xxl-block d-lg-block',
@@ -127,26 +126,17 @@ export const GetDocumentsConfig = () => {
     ],
     [
       {
-        type: FormFieldType.DropDownWithSearch,
+        type: FormFieldType.Text,
         label: 'Authors',
         placeholder: 'Author....',
-        graphQLPropertyName: 'psnorgId',
+        graphQLPropertyName: 'authorNames',
         value: '',
-        options: [],
-        filteredOptions: [],
         colSize: 'col-lg-6 col-md-6 col-sm-12',
         customLabelCss: 'custom-docuemnt-lbl-text',
         customEditLabelCss: 'custom-docuemnt-lbl-text',
         customInputTextCss: 'custom-document-input-text',
         customEditInputTextCss: 'custom-document-edit-input-text ',
-        customPlaceholderCss: 'custom-document-search-placeholder',
-        customMenuMessage: <span>Please select site participant name:</span>,
-        handleSearch: () => {},
-        isLoading: RequestStatus.idle,
-        validation: {
-          required: true,
-          customMessage: '',
-        },
+        isDisabled: true,
       },
       {
         type: FormFieldType.Text,

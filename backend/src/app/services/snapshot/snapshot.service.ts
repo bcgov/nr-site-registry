@@ -345,10 +345,7 @@ export class SnapshotsService {
         'SnapshotsService.getNotatioParticipantsForSnapshotCreation() end',
       );
       return await this.siteSubDivisionsRepo.find({
-        where: [
-          { siteId, srAction: SRApprovalStatusEnum.PUBLIC },
-          { siteId, srAction: IsNull() },
-        ],
+        where: { siteId, srAction: SRApprovalStatusEnum.PUBLIC },
       });
     } catch (error) {
       this.sitesLogger.log(

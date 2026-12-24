@@ -63,6 +63,40 @@ describe('ParcelDescriptionsQueryBuilder', () => {
         expect(query).toEqual(
           expect.stringMatching(/.*parcel_descriptions\.sr_action*/),
         );
+        expect(query).toEqual(
+          expect.stringMatching(/.*parcel_descriptions\.sprof_date_completed*/),
+        );
+      });
+
+      it('identifies each row by the site-subdivision link and uses the link date noted', () => {
+        const [query, _queryParams, _countQuery, _countQueryParams] =
+          getInternalUserQueries(
+            siteId,
+            filterTerm,
+            offset,
+            limit,
+            orderBy,
+            orderByDir,
+            showPending,
+          );
+        expect(query).toEqual(
+          expect.stringContaining(
+            'sites.site_subdivisions.site_subdiv_id AS id',
+          ),
+        );
+        expect(query).toEqual(
+          expect.stringContaining(
+            'sites.site_subdivisions.date_noted AS date_noted',
+          ),
+        );
+        expect(query).toEqual(
+          expect.stringContaining(
+            'sites.site_subdivisions.sprof_date_completed AS sprof_date_completed',
+          ),
+        );
+        expect(query).not.toEqual(
+          expect.stringContaining('sites.subdivisions.id AS id'),
+        );
       });
 
       it('Sorts the main query', () => {

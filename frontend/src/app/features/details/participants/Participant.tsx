@@ -59,6 +59,8 @@ import {
 } from '../SaveSiteDetailsSlice';
 import { UserActionEnum } from '../../../common/userActionEnum';
 import { SRApprovalStatusEnum } from '../../../common/srApprovalStatusEnum';
+import { FormFieldType } from '../../../components/input-controls/IFormField';
+import { formatParticipantRoles } from '../duplicateRecordDisplay';
 
 const Participants: React.FC<IComponentProps> = ({ showPending = false }) => {
   const {
@@ -79,6 +81,22 @@ const Participants: React.FC<IComponentProps> = ({ showPending = false }) => {
 
   const [internalRow, setInternalRow] = useState(participantColumnInternal);
   const [externalRow, setExternalRow] = useState(participantColumnExternal);
+  const roleColumnsForView = (columns: typeof participantColumnInternal) =>
+    columns.map((column) =>
+      column.graphQLPropertyName === 'prCode'
+        ? {
+            ...column,
+            graphQLPropertyName: 'roleDescriptions',
+            displayType: column.displayType
+              ? {
+                  ...column.displayType,
+                  type: FormFieldType.Text,
+                  graphQLPropertyName: 'roleDescriptions',
+                }
+              : column.displayType,
+          }
+        : column,
+    );
   const [userType, setUserType] = useState<UserType>(UserType.External);
   const [viewMode, setViewMode] = useState(SiteDetailsMode.ViewOnlyMode);
   const [formData, setFormData] = useState<
@@ -332,12 +350,16 @@ const Participants: React.FC<IComponentProps> = ({ showPending = false }) => {
       return;
     }
     const term = search.toLowerCase().trim();
+    const participantsWithRoles = siteParticipant.map((participant: any) => ({
+      ...participant,
+      roleDescriptions: formatParticipantRoles(participant),
+    }));
     setFormData(
       term
-        ? siteParticipant.filter((participant: any) =>
+        ? participantsWithRoles.filter((participant: any) =>
             deepSearch(participant, term),
           )
-        : siteParticipant,
+        : participantsWithRoles,
     );
   }, [siteParticipant, status, search]);
 
@@ -437,7 +459,7 @@ const Participants: React.FC<IComponentProps> = ({ showPending = false }) => {
     } else {
       const updateParticipants = (participants: any, event: any) => {
         return participants.map((participant: any) => {
-          if (participant.particRoleId === event.row.particRoleId) {
+          if (participant.id === event.row.id) {
             const isPsnorgId =
               typeof event.value === 'object' &&
               event.value !== null &&
@@ -615,8 +637,16 @@ const Participants: React.FC<IComponentProps> = ({ showPending = false }) => {
       <ParticipantTable
         handleTableChange={handleTableChange}
         handleWidgetCheckBox={() => {}}
-        internalRow={internalRow}
-        externalRow={externalRow}
+        internalRow={
+          viewMode === SiteDetailsMode.EditMode
+            ? internalRow
+            : roleColumnsForView(internalRow)
+        }
+        externalRow={
+          viewMode === SiteDetailsMode.EditMode
+            ? externalRow
+            : roleColumnsForView(externalRow)
+        }
         userType={userType}
         formData={formData}
         status={status}

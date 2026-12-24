@@ -3163,8 +3163,10 @@ export class SiteService {
         SELECT
           (SELECT COUNT(id) FROM sites.events WHERE site_id = $1 ${srFilter}) AS event_count,
           (SELECT COUNT(sd.id) FROM sites.site_docs sd
-		  join sites.site_doc_partics spr on sdoc_id = sd.id
-		  where site_id = $1 ${sdSrFilter}) AS site_doc_count,
+		  where site_id = $1
+		  AND sd.who_deleted IS NULL
+		  AND sd.when_deleted IS NULL
+		  ${sdSrFilter}) AS site_doc_count,
           (SELECT COUNT(id) FROM sites.event_partics WHERE event_id IN (
               SELECT id FROM sites.events WHERE site_id = $1 ${srFilter}
           )) AS event_partic_count,

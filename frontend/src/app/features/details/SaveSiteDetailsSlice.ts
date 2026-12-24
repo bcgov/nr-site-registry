@@ -6,6 +6,10 @@ import { GRAPHQL } from '../../helpers/endpoints';
 
 import { print } from 'graphql';
 import { updateSiteDetails } from './graphql/SaveSiteDetails';
+import {
+  flattenDocumentsForSave,
+  flattenParticipantsForSave,
+} from './duplicateRecordDisplay';
 import { SaveSiteDetails } from './dto/SiteDetailsMode';
 import { UserActionEnum } from '../../common/userActionEnum';
 
@@ -112,14 +116,14 @@ const siteDetailsSlice = createSlice({
       const newState = {
         ...state,
       };
-      newState.siteParticipantData = action.payload;
+      newState.siteParticipantData = flattenParticipantsForSave(action.payload);
       return newState;
     },
     setupDocumentsDataForSaving: (state, action) => {
       const newState = {
         ...state,
       };
-      newState.documentsData = action.payload;
+      newState.documentsData = flattenDocumentsForSave(action.payload);
       return newState;
     },
     setupLandHistoriesDataForSaving: (state, action) => {

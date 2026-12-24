@@ -105,6 +105,68 @@ describe('ParticipantService', () => {
       expect(result[0].displayName).toEqual(sitePartics[0].displayName);
     });
 
+    it('returns one participant when a participant has multiple roles', async () => {
+      const siteId = '36';
+      const mockSitePartics = [
+        {
+          id: '457',
+          siteId: '36',
+          psnorgId: 'org1',
+          effectiveDate: new Date('1996-08-02'),
+          endDate: null,
+          note: '',
+          srAction: 'public',
+          psnorg: {
+            id: 'org1',
+            displayName: 'WESTFAIR PROPERTIES LIMITED',
+          },
+          siteParticRoles: [
+            {
+              id: 'role-1',
+              prCode: 'NOTREC',
+              srAction: 'public',
+              prCode2: {
+                description: 'NOTICE RECIPIENT',
+              },
+            },
+            {
+              id: 'role-2',
+              prCode: 'POWNR',
+              srAction: 'public',
+              prCode2: {
+                description: 'PROPERTY OWNER',
+              },
+            },
+          ],
+        },
+      ];
+
+      jest
+        .spyOn(siteParticsRepository, 'find')
+        .mockResolvedValueOnce(mockSitePartics as SitePartics[]);
+      const user = {
+        identity_provider: UserTypeEum.IDIR,
+      };
+
+      const result = await service.getSiteParticipantsBySiteId(
+        siteId,
+        false,
+        user,
+      );
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toEqual('457');
+      expect(result[0].displayName).toEqual('WESTFAIR PROPERTIES LIMITED');
+      expect(result[0].roles).toHaveLength(2);
+      expect(result[0].roles.map((role) => role.prCode)).toEqual([
+        'NOTREC',
+        'POWNR',
+      ]);
+      expect(result[0].roleDescriptions).toEqual(
+        'NOTICE RECIPIENT, PROPERTY OWNER',
+      );
+    });
+
     it('should throw an error when repository find fails', async () => {
       const siteId = 'site123';
       const error = new Error(

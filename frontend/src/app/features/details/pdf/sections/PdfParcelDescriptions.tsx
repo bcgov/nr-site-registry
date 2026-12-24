@@ -8,12 +8,17 @@ const columns: PdfTableColumn[] = [
   { label: 'PIN / PID', width: '25%', getValue: (p) => p.idPinNumber },
   {
     label: 'Date Noted',
-    width: '20%',
+    width: '15%',
     getValue: (p) => formatDate(p.dateNoted ?? null),
   },
   {
+    label: 'Site Profile Completed',
+    width: '15%',
+    getValue: (p) => formatDate(p.sprofDateCompleted ?? null),
+  },
+  {
     label: 'Land Description',
-    width: '35%',
+    width: '25%',
     getValue: (p) => p.landDescription,
   },
 ];

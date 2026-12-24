@@ -19,6 +19,14 @@ export const graphQLSiteParticipantsBySiteId = () => {
           displayName
           prCode
           description
+          roleDescriptions
+          roles {
+            particRoleId
+            prCode
+            description
+            srAction
+            srValue
+          }
           srAction
           srValue
         }

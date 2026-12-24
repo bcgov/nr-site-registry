@@ -5,7 +5,11 @@ import { formatDate } from '../../../../helpers/utility';
 
 const columns: PdfTableColumn[] = [
   { label: 'Title', width: '26%', getValue: (d) => d.title },
-  { label: 'Author', width: '19%', getValue: (d) => d.displayName },
+  {
+    label: 'Author',
+    width: '19%',
+    getValue: (d) => d.authorNames || d.displayName,
+  },
   { label: 'Organization', width: '19%', getValue: (d) => d.organizationName },
   {
     label: 'Submission Date',

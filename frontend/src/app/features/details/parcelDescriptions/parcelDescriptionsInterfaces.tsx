@@ -6,6 +6,7 @@ export interface IParcelDescriptionDto {
   descriptionType: ParcelDescriptionType;
   idPinNumber: string;
   dateNoted: any;
+  sprofDateCompleted?: any;
   landDescription: string;
   srAction: string;
   userAction: string;

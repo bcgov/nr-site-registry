@@ -14,6 +14,9 @@ const getColumns = (participantRoleData: any[]): PdfTableColumn[] => [
     label: 'Role',
     width: '18%',
     getValue: (p) => {
+      if (p.roleDescriptions) {
+        return p.roleDescriptions;
+      }
       const match = participantRoleData?.find(
         (item: any) => item.key === p.prCode,
       );

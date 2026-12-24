@@ -10,12 +10,13 @@ const parcelDescriptionQueryHead = `
     parcel_descriptions.description_type,
     parcel_descriptions.id_pin_number,
     parcel_descriptions.date_noted,
+    parcel_descriptions.sprof_date_completed,
     parcel_descriptions.land_description,
     parcel_descriptions.user_action,
     parcel_descriptions.sr_action
   FROM (
     SELECT
-      sites.subdivisions.id AS id,
+      sites.site_subdivisions.site_subdiv_id AS id,
       CASE
         WHEN sites.subdivisions.pid IS NOT NULL THEN 'Parcel ID'
         WHEN sites.subdivisions.pin IS NOT NULL THEN 'Crown Land PIN'
@@ -28,7 +29,8 @@ const parcelDescriptionQueryHead = `
         WHEN sites.subdivisions.crown_lands_file_no IS NOT NULL THEN sites.subdivisions.crown_lands_file_no
         ELSE NULL
       END AS id_pin_number,
-      sites.subdivisions.date_noted AS date_noted,
+      sites.site_subdivisions.date_noted AS date_noted,
+      sites.site_subdivisions.sprof_date_completed AS sprof_date_completed,
       sites.subdivisions.legal_description AS land_description,
       sites.site_subdivisions.user_action AS user_action,
       sites.site_subdivisions.sr_action AS sr_action
@@ -51,6 +53,7 @@ const parcelDescriptionQueryTail = `
     LOWER(parcel_descriptions.description_type) ~* $2
     OR LOWER(parcel_descriptions.id_pin_number) ~* $2
     OR LOWER(CAST(parcel_descriptions.date_noted AS TEXT)) ~* $2
+    OR LOWER(CAST(parcel_descriptions.sprof_date_completed AS TEXT)) ~* $2
     OR LOWER(parcel_descriptions.land_description) ~* $2
   )
 `;
@@ -85,6 +88,7 @@ const getSanitizedOrderBy = (orderBy: string) => {
     'description_type',
     'id_pin_number',
     'date_noted',
+    'sprof_date_completed',
     'land_description',
   ].includes(orderBy)
     ? `parcel_descriptions.${orderBy}`

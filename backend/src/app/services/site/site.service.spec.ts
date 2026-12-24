@@ -2660,7 +2660,8 @@ describe('SiteService', () => {
 
       await siteService.getSiteInsights('36');
 
-      const sql = (siteRepository.query as jest.Mock).mock.calls[0][0] as string;
+      const sql = (siteRepository.query as jest.Mock).mock
+        .calls[0][0] as string;
       expect(sql).toEqual(expect.stringContaining('COUNT(sd.id)'));
       expect(sql).not.toEqual(expect.stringContaining('site_doc_partics'));
     });

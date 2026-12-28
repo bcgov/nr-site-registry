@@ -11,6 +11,7 @@ export type SiteTabAccessInput = {
   tab: SiteTabPath;
   isAuthLoading: boolean;
   isAuthenticated: boolean;
+  hasSiteRole: boolean;
   isSnapshotLoading: boolean;
   isClient: boolean;
   hasPurchasedSnapshot: boolean;
@@ -30,6 +31,10 @@ export function decideSiteTabAccess(
 
   if (!input.isAuthenticated) {
     return 'signIn';
+  }
+
+  if (!input.hasSiteRole) {
+    return 'redirectToSummary';
   }
 
   if (input.tab === 'updates' && !input.showUpdatesTab) {

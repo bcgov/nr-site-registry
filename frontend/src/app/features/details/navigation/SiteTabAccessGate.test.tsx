@@ -12,7 +12,11 @@ import thunk from 'redux-thunk';
 import { useAuth } from 'react-oidc-context';
 
 import { RequestStatus } from '../../../helpers/requests/status';
-import { isUserOfType, UserRoleType } from '../../../helpers/utility';
+import {
+  hasSiteRole,
+  isUserOfType,
+  UserRoleType,
+} from '../../../helpers/utility';
 import { SiteDetailsMode } from '../dto/SiteDetailsMode';
 import { SiteTabPath } from './siteTabCatalog';
 import SiteTabAccessGate from './SiteTabAccessGate';
@@ -25,6 +29,7 @@ jest.mock('../../../helpers/utility', () => {
   const actual = jest.requireActual('../../../helpers/utility');
   return {
     ...actual,
+    hasSiteRole: jest.fn(),
     isUserOfType: jest.fn(),
   };
 });
@@ -60,7 +65,7 @@ const mockedIsUserOfType = isUserOfType as jest.MockedFunction<
 
 const mockStore = configureStore([thunk]);
 
-type Role = 'anonymous' | 'client' | 'internal' | 'sr';
+type Role = 'anonymous' | 'roleless' | 'client' | 'internal' | 'sr';
 
 type RenderOptions = {
   tab?: SiteTabPath;
@@ -124,6 +129,9 @@ const stubAuth = (role: Role, isAuthLoading: boolean) => {
     user: role === 'anonymous' ? null : { profile: { sub: 'u1' } },
   } as never);
 
+  (hasSiteRole as jest.Mock).mockReturnValue(
+    role !== 'anonymous' && role !== 'roleless',
+  );
   mockedIsUserOfType.mockImplementation((userRole) => {
     if (role === 'client') return userRole === UserRoleType.CLIENT;
     if (role === 'internal') return userRole === UserRoleType.INTERNAL;
@@ -193,6 +201,16 @@ describe('SiteTabAccessGate', () => {
     expect(screen.getByText('Basic/Business BCeID')).toBeInTheDocument();
     expect(screen.getByText('BC Services Card')).toBeInTheDocument();
     expect(screen.getByText('IDIR')).toBeInTheDocument();
+    expect(screen.queryByText('notations-view')).not.toBeInTheDocument();
+  });
+
+  it('returns a signed-in user without a Site role to Summary, not to signing in', () => {
+    renderGate({ tab: 'notations', role: 'roleless' });
+
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/site/details/9/summary',
+    );
+    expect(screen.queryByTestId('gated-tab-signin')).not.toBeInTheDocument();
     expect(screen.queryByText('notations-view')).not.toBeInTheDocument();
   });
 

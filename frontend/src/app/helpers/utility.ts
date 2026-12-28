@@ -135,6 +135,54 @@ export const flattenFormRows = (arr: IFormField[][]): IFormField[] => {
   return flattened;
 };
 
+const accessTokenClaims = (user: User): Record<string, unknown> => {
+  try {
+    const payload = user.access_token.split('.')[1];
+    const bytes = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    // atob gives a character for each byte, and an accented letter in a name takes two.
+    const encoded = Array.from(
+      bytes,
+      (byte) => `%${byte.charCodeAt(0).toString(16).padStart(2, '0')}`,
+    ).join('');
+    return JSON.parse(decodeURIComponent(encoded));
+  } catch {
+    return {};
+  }
+};
+
+const firstText = (...values: unknown[]) =>
+  values.find(
+    (value): value is string =>
+      typeof value === 'string' && value.trim() !== '',
+  );
+
+/**
+ * The pages read a user's names as today's realm sends them. BC Registries' realm calls
+ * them `firstname`, `lastname` and `username`, may send them in the access token alone,
+ * and a BCeID sign-in there can have no name at all.
+ */
+const withNames = (user: User): User['profile'] => {
+  const claims = { ...accessTokenClaims(user), ...user.profile };
+  const username = firstText(
+    claims.preferred_username,
+    claims.username,
+    claims.sub,
+  );
+
+  return {
+    ...user.profile,
+    preferred_username: username,
+    given_name: firstText(
+      claims.given_name,
+      claims.firstname,
+      claims.givenName,
+      claims.name,
+      username,
+    ),
+    family_name: firstText(claims.family_name, claims.lastname),
+  };
+};
+
 export function getUser() {
   const { authority, client_id } = getClientSettings();
   const storageKey = `oidc.user:${authority}:${client_id}`;
@@ -143,8 +191,25 @@ export function getUser() {
     return null;
   }
 
-  return User.fromStorageString(oidcStorage);
+  const user = User.fromStorageString(oidcStorage);
+  user.profile = withNames(user);
+  return user;
 }
+
+/**
+ * The API reads the access token of a BC Registries user, told by `site_roles` or
+ * `loginSource`, and takes roles from `site_roles` alone; the pages must agree with it.
+ * Today's realm sends `role`: one role, a list, or a list written as text ("[a, b]").
+ */
+const getUserRoles = (user: User): unknown[] => {
+  const { site_roles, loginSource } = accessTokenClaims(user);
+  if (site_roles !== undefined || loginSource) {
+    return ([] as unknown[]).concat(site_roles ?? []);
+  }
+  return String(user.profile.role ?? '')
+    .split(/[\s,[\]]+/)
+    .filter(Boolean);
+};
 
 export const consoleLog = (identifier: string, message: any) => {
   console.log(identifier, message);
@@ -232,7 +297,7 @@ export const isUserOfType = (roleType: UserRoleType) => {
   const user = getUser();
 
   if (user !== null) {
-    const userRoles: any = user.profile?.role;
+    const userRoles = getUserRoles(user);
     switch (roleType) {
       case 'client':
         const externalUserRole =
@@ -263,13 +328,14 @@ export const isUserOfType = (roleType: UserRoleType) => {
           process.env.REACT_APP_SITE_REGISTRAR_USER_ROLE ||
           ((window as any)._env_ &&
             (window as any)._env_.REACT_APP_SITE_REGISTRAR_USER_ROLE) ||
-          'site-site-registrar';
+          '';
+        // No deployment names the role: the first is the API's default, the second is
+        // the one these pages have been looking for.
+        const srUserRoles = srUserRole
+          ? [srUserRole]
+          : ['site-registrar', 'site-site-registrar'];
 
-        if (userRoles.includes(srUserRole)) {
-          return true;
-        } else {
-          return false;
-        }
+        return srUserRoles.some((role) => userRoles.includes(role));
     }
   }
 };
@@ -283,6 +349,14 @@ export const getLoggedInUserType = () => {
         ? UserRoleType.INTERNAL
         : UserRoleType.PUBLIC;
 };
+
+/** The API answers its signed-in queries only to a user who holds a Site role. */
+export const hasSiteRole = () => getLoggedInUserType() !== UserRoleType.PUBLIC;
+
+/** Carts and folios are for external users; a visitor who picks one is asked to sign in. */
+export const canAddToCartOrFolio = () =>
+  !isUserOfType(UserRoleType.INTERNAL) &&
+  (getUser() === null || isUserOfType(UserRoleType.CLIENT));
 
 export const isUserRoleInternalUser = () => {};
 

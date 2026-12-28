@@ -64,8 +64,8 @@ import Actions from '../../components/action/Actions';
 import { getActionItems } from '../../components/action/ActionsConfig';
 import {
   deepFilterByUserAction,
-  formatDateWithNoTimzoneName,
   getUser,
+  hasSiteRole,
   isUserOfType,
   removeProperty,
   showNotification,
@@ -188,7 +188,7 @@ const SiteDetails = () => {
   const { disclosureStatementConfigEditMode, disclosureCommentsConfig } =
     siteDisclosureConfig(useSelector(schedule2ReferenceCdDrpdown)?.data);
   const auth = useAuth();
-  const isUnauthenticated = auth?.user == null;
+  const isVisitor = !hasSiteRole();
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -415,7 +415,7 @@ const SiteDetails = () => {
 
     const shouldRedirectExternalOrUnauthenticated =
       userType === UserType.External ||
-      (isUnauthenticated && userType !== UserType.Internal);
+      (isVisitor && userType !== UserType.Internal);
 
     if (!shouldRedirectExternalOrUnauthenticated) return;
 
@@ -439,7 +439,7 @@ const SiteDetails = () => {
     siteDetailsFetchStatus,
     siteDetailsLastFetchedSiteId,
     userType,
-    isUnauthenticated,
+    isVisitor,
     location.pathname,
     navigate,
   ]);
@@ -522,7 +522,7 @@ const SiteDetails = () => {
           showPending: userType === UserType.Internal,
         }),
       );
-      if (auth.user !== null) {
+      if (!isVisitor) {
         Promise.all([
           dispatch(fetchSnapshots(id ?? '')),
           userType === UserType.External
@@ -1230,7 +1230,7 @@ const SiteDetails = () => {
 
   const handleAddRecentView = async (details: any) => {
     try {
-      if (details) {
+      if (!isVisitor) {
         await dispatch(
           addRecentView({
             userId: loggedInUser?.profile.preferred_username ?? '',
@@ -1920,7 +1920,7 @@ const SiteDetails = () => {
         <NavigationPills
           components={navComponents}
           isDisable={
-            getUser() === null ||
+            isVisitor ||
             (UserType.External === userType &&
               snapshot?.snapshot?.data === null) ||
             (UserType.Internal === userType &&

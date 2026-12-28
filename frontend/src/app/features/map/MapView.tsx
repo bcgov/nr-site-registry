@@ -36,6 +36,7 @@ import {
   sitesWhenMapToolCleared,
 } from './mapViewHelpers';
 import { buildMapSearchQueryVariables } from './mapSearchVariables';
+import { hasSiteRole } from '../../helpers/utility';
 
 // Set the position of the marker for center of BC
 const CENTER_OF_BC: LatLngTuple = [53.7267, -127.6476];
@@ -87,24 +88,24 @@ function MapView() {
   const [isLocationVisible, setLocationVisible] = useState(false);
   const clearSites = () => setSites([]);
 
-  const isAuthenticated = auth?.user != null;
+  const isSiteUser = auth?.user != null && hasSiteRole();
   const { data: publicSelectedSiteData, loading: publicSelectedSiteLoading } =
     useMapSearch_FindSiteBySiteIdQuery({
       variables: { siteId: selectedSiteId ?? '' },
-      skip: !selectedSiteId || isAuthenticated,
+      skip: !selectedSiteId || isSiteUser,
     });
   const {
     data: loggedInSelectedSiteData,
     loading: loggedInSelectedSiteLoading,
   } = useMapSearch_FindSiteBySiteIdLoggedInUserQuery({
     variables: { siteId: selectedSiteId ?? '' },
-    skip: !selectedSiteId || !isAuthenticated,
+    skip: !selectedSiteId || !isSiteUser,
   });
 
-  const selectedSiteLoading = isAuthenticated
+  const selectedSiteLoading = isSiteUser
     ? loggedInSelectedSiteLoading
     : publicSelectedSiteLoading;
-  const selectedSite = isAuthenticated
+  const selectedSite = isSiteUser
     ? loggedInSelectedSiteData?.findSiteBySiteIdLoggedInUser?.data
     : publicSelectedSiteData?.findSiteBySiteId?.data;
 

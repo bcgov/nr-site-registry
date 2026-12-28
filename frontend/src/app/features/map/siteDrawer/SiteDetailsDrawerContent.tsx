@@ -21,7 +21,11 @@ import { useMapSearchContext } from '../mapSearchContext/MapSearchContext';
 import { AppDispatch } from '../../../Store';
 import { fetchCartItems } from '../../cart/CartSlice';
 import { notifyError, notifySuccess } from '../../../components/alert/Alert';
-import { isUserOfType, getUser, UserRoleType } from '../../../helpers/utility';
+import {
+  canAddToCartOrFolio,
+  getUser,
+  hasSiteRole,
+} from '../../../helpers/utility';
 import { useAuth } from 'react-oidc-context';
 import { signInWithReturnUrl } from '../../../auth/returnUrl';
 
@@ -71,20 +75,20 @@ export const SiteDetailsDrawerContent: FC<SiteDetailsDrawerContentProps> = ({
   const dispatch = useDispatch<AppDispatch>();
   const auth = useAuth();
 
-  const isAuthenticated = auth?.user != null;
+  const isSiteUser = auth?.user != null && hasSiteRole();
 
   const { data: publicData, loading: publicLoading } =
     useMapSearch_FindSiteBySiteIdQuery({
       variables: { siteId: selectedSiteId || '' },
-      skip: !selectedSiteId || isAuthenticated,
+      skip: !selectedSiteId || isSiteUser,
     });
   const { data: loggedInData, loading: loggedInLoading } =
     useMapSearch_FindSiteBySiteIdLoggedInUserQuery({
       variables: { siteId: selectedSiteId || '' },
-      skip: !selectedSiteId || !isAuthenticated,
+      skip: !selectedSiteId || !isSiteUser,
     });
 
-  const siteDetailsLoading = isAuthenticated ? loggedInLoading : publicLoading;
+  const siteDetailsLoading = isSiteUser ? loggedInLoading : publicLoading;
 
   const [addCartItem, { loading: addCartItemLoading }] =
     useMapSearch_AddCartItemMutation({
@@ -111,7 +115,7 @@ export const SiteDetailsDrawerContent: FC<SiteDetailsDrawerContentProps> = ({
     });
   };
 
-  const siteData = isAuthenticated
+  const siteData = isSiteUser
     ? loggedInData?.findSiteBySiteIdLoggedInUser?.data
     : publicData?.findSiteBySiteId?.data;
 
@@ -157,7 +161,7 @@ export const SiteDetailsDrawerContent: FC<SiteDetailsDrawerContentProps> = ({
               View Site Details
             </Button>
           </Link>
-          {!isUserOfType(UserRoleType.INTERNAL) && (
+          {canAddToCartOrFolio() && (
             <>
               <AddToFolio
                 selectedSiteIds={[selectedSiteId || '']}

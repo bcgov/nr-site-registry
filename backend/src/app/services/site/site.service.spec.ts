@@ -11,6 +11,8 @@ import { SiteAssocs } from '../../entities/siteAssocs.entity';
 import { LandHistories } from '../../entities/landHistories.entity';
 import { SiteSubdivisions } from '../../entities/siteSubdivisions.entity';
 import { SiteProfiles } from '../../entities/siteProfiles.entity';
+import { PeopleOrgs } from '../../entities/peopleOrgs.entity';
+import { SiteProfileOwners } from '../../entities/siteProfileOwners.entity';
 import { HistoryLog } from '../../entities/siteHistoryLog.entity';
 import { Events } from '../../entities/events.entity';
 import { SiteDocs } from '../../entities/siteDocs.entity';
@@ -1282,6 +1284,91 @@ describe('SiteService', () => {
       expect(savedProfile.srAction).toBe(SRApprovalStatusEnum.PRIVATE);
       expect(savedProfile.userAction).toBe(UserActionEnum.DEFAULT);
       expect(savedProfile.dateCompleted).toEqual(new Date('2024-01-01'));
+    });
+
+    it('does not clear a participant display name when the disclosure name is blank', async () => {
+      const hiddenOwner = { displayName: 'Hidden Owner' };
+      const oldCompletor = { displayName: 'Old Completor' };
+      const oldManager = { displayName: 'Old Manager' };
+      const participants: Record<
+        string,
+        { id: string; psnorg: { displayName: string } }
+      > = {
+        '501': { id: '501', psnorg: oldCompletor },
+        '503': { id: '503', psnorg: oldManager },
+        '601': { id: '601', psnorg: hiddenOwner },
+      };
+      const siteDisclosure = [
+        {
+          apiAction: UserActionEnum.UPDATED,
+          id: '123',
+          siteId: '456',
+          dateCompleted: new Date('2024-01-01'),
+          completorParticId: '501',
+          completorName: null,
+          contactParticId: '502',
+          contactName: '',
+          rwmParticId: '503',
+          regionalWasteManagerName: 'Riley Manager',
+          siteRegParticId: '504',
+          siteRegistrarName: '   ',
+          ownerSpId: '601',
+          ownerName: '',
+          ownerCompanyContact: 'Ada Lovelace',
+          ownerAuthorizedAgent: 'Y',
+          siteProfileSchedule2Refs: [],
+        },
+      ];
+
+      siteProfilesRepo.findOne = jest.fn().mockResolvedValue({
+        id: '123',
+        siteId: '456',
+        dateCompleted: new Date('2024-01-01'),
+      });
+      (entityManager.findOne as jest.Mock).mockImplementation(
+        async (entity, options) => {
+          if (entity !== SitePartics) {
+            return null;
+          }
+          return participants[options?.where?.id] ?? null;
+        },
+      );
+      (entityManager.save as jest.Mock) = jest.fn(
+        async (_entity, data) => data,
+      );
+      (entityManager.find as jest.Mock) = jest.fn(async () => []);
+
+      await siteService.processSiteDisclosure(
+        siteDisclosure,
+        { givenName: 'Updated User' },
+        entityManager,
+        '456',
+      );
+
+      expect(entityManager.findOne).toHaveBeenCalledTimes(1);
+      expect(entityManager.findOne).toHaveBeenCalledWith(SitePartics, {
+        where: { id: '503' },
+        relations: ['psnorg'],
+      });
+      const peopleSaves = (entityManager.save as jest.Mock).mock.calls.filter(
+        ([entity]) => entity === PeopleOrgs,
+      );
+      expect(peopleSaves).toEqual([[PeopleOrgs, oldManager]]);
+      expect(oldManager.displayName).toBe('Riley Manager');
+      expect(hiddenOwner.displayName).toBe('Hidden Owner');
+      expect(oldCompletor.displayName).toBe('Old Completor');
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteProfileOwners,
+        {
+          siteId: '456',
+          dateCompleted: new Date('2024-01-01'),
+          spId: '601',
+        },
+        {
+          ownerCompanyContact: 'Ada Lovelace',
+          agentAuthorizedInd: 'Y',
+        },
+      );
     });
   });
 

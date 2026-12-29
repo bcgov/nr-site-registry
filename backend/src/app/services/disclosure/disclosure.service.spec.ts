@@ -6,31 +6,31 @@ import { LoggerService } from '../../logger/logger.service';
 import { UserTypeEum } from '../../common/userType';
 import { SnapshotsService } from '../snapshot/snapshot.service';
 import { ProfileQuestions } from '../../entities/profileQuestions.entity';
+import { SiteProfileOwners } from '../../entities/siteProfileOwners.entity';
+import { SitePartics } from '../../entities/sitePartics.entity';
+import { SiteSubdivisions } from '../../entities/siteSubdivisions.entity';
+import { ProfileAnswers } from '../../entities/profileAnswers.entity';
 import { SRApprovalStatusEnum } from '../../common/srApprovalStatusEnum';
-import { SelectQueryBuilder } from 'typeorm';
 import { HttpException } from '@nestjs/common';
 
 describe('DisclosureService', () => {
   let service: DisclosureService;
   let disclosureRepository: { find: jest.Mock };
-  let profileQuestionsRepository: { createQueryBuilder: jest.Mock };
+  let profileQuestionsRepository: { find: jest.Mock };
+  let ownersRepository: { find: jest.Mock };
+  let participantsRepository: { find: jest.Mock };
+  let subdivisionsRepository: { find: jest.Mock };
+  let profileAnswersRepository: { find: jest.Mock };
   let snapshotService: { getMostRecentSnapshot: jest.Mock };
   let sitesLogger: { log: jest.Mock; error: jest.Mock };
 
-  const mockQueryBuilder = {
-    distinct: jest.fn().mockReturnThis(),
-    innerJoin: jest.fn().mockReturnThis(),
-    innerJoinAndSelect: jest.fn().mockReturnThis(),
-    where: jest.fn().mockReturnThis(),
-    select: jest.fn().mockReturnThis(),
-    getRawMany: jest.fn().mockResolvedValue([]),
-  } as unknown as SelectQueryBuilder<ProfileQuestions>;
-
   beforeEach(async () => {
     disclosureRepository = { find: jest.fn() };
-    profileQuestionsRepository = {
-      createQueryBuilder: jest.fn().mockReturnValue(mockQueryBuilder),
-    };
+    profileQuestionsRepository = { find: jest.fn().mockResolvedValue([]) };
+    ownersRepository = { find: jest.fn().mockResolvedValue([]) };
+    participantsRepository = { find: jest.fn().mockResolvedValue([]) };
+    subdivisionsRepository = { find: jest.fn().mockResolvedValue([]) };
+    profileAnswersRepository = { find: jest.fn().mockResolvedValue([]) };
     snapshotService = { getMostRecentSnapshot: jest.fn() };
     sitesLogger = { log: jest.fn(), error: jest.fn() };
 
@@ -44,6 +44,22 @@ describe('DisclosureService', () => {
         {
           provide: getRepositoryToken(ProfileQuestions),
           useValue: profileQuestionsRepository,
+        },
+        {
+          provide: getRepositoryToken(SiteProfileOwners),
+          useValue: ownersRepository,
+        },
+        {
+          provide: getRepositoryToken(SitePartics),
+          useValue: participantsRepository,
+        },
+        {
+          provide: getRepositoryToken(SiteSubdivisions),
+          useValue: subdivisionsRepository,
+        },
+        {
+          provide: getRepositoryToken(ProfileAnswers),
+          useValue: profileAnswersRepository,
         },
         { provide: SnapshotsService, useValue: snapshotService },
         { provide: LoggerService, useValue: sitesLogger },
@@ -73,7 +89,7 @@ describe('DisclosureService', () => {
         expect(result).toEqual([]);
         expect(disclosureRepository.find).toBeCalledWith({
           where: { siteId: '1' },
-          relations: ['siteProfileLandUses'],
+          relations: ['siteProfileLandUses', 'profileAnswers'],
         });
       });
 
@@ -92,9 +108,8 @@ describe('DisclosureService', () => {
 
         expect(result).toBeDefined();
         expect(result.length).toBe(1);
-        expect(
-          profileQuestionsRepository.createQueryBuilder,
-        ).toHaveBeenCalledWith('pq');
+        expect(result[0].historicalQuestionsApply).toBe(false);
+        expect(profileQuestionsRepository.find).toHaveBeenCalled();
       });
 
       it('should filter by pending srAction when showPending is true', async () => {
@@ -189,46 +204,39 @@ describe('DisclosureService', () => {
         );
       });
 
-      it('should use profileAnswers from snapshot instead of fetching from DB', async () => {
+      it('shows only snapshot answers of Yes and drops unanswered questions', async () => {
+        const completed = new Date('2024-01-01');
         const mockProfiles = [
           {
             siteId: '1',
-            dateCompleted: new Date('2024-01-01'),
+            dateCompleted: completed,
             srAction: SRApprovalStatusEnum.PUBLIC,
             whoCreated: 'Mid',
-            whenCreated: new Date('2024-01-01'),
-            siteProfileLandUses: [
-              {
-                lutCode: 'RES',
-                srAction: SRApprovalStatusEnum.PUBLIC,
-                whoCreated: 'Mid',
-                whenCreated: new Date('2024-01-01'),
-              },
-            ],
-            profileAnswers: [
-              {
-                questionId: '10',
-                siteId: '1',
-                sprofDateCompleted: new Date('2024-01-01'),
-                question: {
-                  id: '10',
-                  description: 'Was soil tested?',
-                  category: { id: '1', description: 'Soil' },
-                },
-              },
-              {
-                questionId: '20',
-                siteId: '1',
-                sprofDateCompleted: new Date('2024-01-01'),
-                question: {
-                  id: '20',
-                  description: 'Was water tested?',
-                  category: { id: '2', description: 'Water' },
-                },
-              },
-            ],
+            whenCreated: completed,
+            siteProfileLandUses: [],
+            profileAnswers: [{ questionId: '10' }],
           },
         ];
+        profileQuestionsRepository.find.mockResolvedValueOnce([
+          {
+            id: '10',
+            description: 'Was soil tested?',
+            sequenceNo: '1',
+            effectiveDate: new Date('2010-01-01'),
+            expiryDate: null,
+            categoryId: '1',
+            category: { id: '1', description: 'Soil', sequenceNo: '1' },
+          },
+          {
+            id: '11',
+            description: 'Was vapour tested?',
+            sequenceNo: '2',
+            effectiveDate: new Date('2010-01-01'),
+            expiryDate: null,
+            categoryId: '1',
+            category: { id: '1', description: 'Soil', sequenceNo: '1' },
+          },
+        ]);
 
         snapshotService.getMostRecentSnapshot.mockResolvedValueOnce({
           snapshotData: { profiles: mockProfiles },
@@ -240,16 +248,83 @@ describe('DisclosureService', () => {
           externalUser,
         );
 
-        expect(
-          profileQuestionsRepository.createQueryBuilder,
-        ).not.toHaveBeenCalled();
-
-        expect(result).toBeDefined();
-        expect(result.length).toBe(1);
-        expect(result[0].siteProfileQA).toEqual([
-          { question: 'Was soil tested?', category: 'Soil' },
-          { question: 'Was water tested?', category: 'Water' },
+        expect(result[0].questionGroups).toEqual([
+          {
+            categoryId: '1',
+            category: 'Soil',
+            questions: [
+              {
+                questionId: '10',
+                question: 'Was soil tested?',
+                response: 'Yes',
+              },
+              {
+                questionId: '11',
+                question: 'Was vapour tested?',
+                response: '',
+              },
+            ],
+          },
         ]);
+      });
+
+      it('uses stored answers when the snapshot profile has none embedded', async () => {
+        const completed = new Date('2024-01-01');
+        snapshotService.getMostRecentSnapshot.mockResolvedValueOnce({
+          snapshotData: {
+            profiles: [
+              {
+                siteId: '1',
+                dateCompleted: completed,
+                srAction: SRApprovalStatusEnum.PUBLIC,
+                whoCreated: 'Mid',
+                whenCreated: completed,
+                siteProfileLandUses: [],
+                profileAnswers: [],
+                plannedActivityComment: 'N/A',
+              },
+            ],
+          },
+        });
+        profileQuestionsRepository.find.mockResolvedValueOnce([
+          {
+            id: '10',
+            description: 'Was soil tested?',
+            sequenceNo: '1',
+            effectiveDate: new Date('2010-01-01'),
+            expiryDate: null,
+            categoryId: '1',
+            category: { id: '1', description: 'Soil', sequenceNo: '1' },
+          },
+        ]);
+        profileAnswersRepository.find.mockResolvedValueOnce([
+          {
+            siteId: '1',
+            questionId: '10',
+            sprofDateCompleted: completed,
+          },
+        ]);
+
+        const result = await service.getSiteDisclosureBySiteId(
+          '1',
+          false,
+          externalUser,
+        );
+
+        expect(result[0].questionGroups).toEqual([
+          {
+            categoryId: '1',
+            category: 'Soil',
+            questions: [
+              {
+                questionId: '10',
+                question: 'Was soil tested?',
+                response: 'Yes',
+              },
+            ],
+          },
+        ]);
+        expect(result[0].plannedActivityComment).toBe('N/A');
       });
 
       it('should return schedule2 refs from snapshot siteProfileLandUses', async () => {
@@ -300,7 +375,7 @@ describe('DisclosureService', () => {
         });
       });
 
-      it('should fetch from DB when profileAnswers is empty in snapshot or is internal users', async () => {
+      it('lists only public subdivision PIDs for a snapshot profile', async () => {
         const mockProfiles = [
           {
             siteId: '1',
@@ -312,6 +387,16 @@ describe('DisclosureService', () => {
             profileAnswers: [],
           },
         ];
+        subdivisionsRepository.find.mockResolvedValueOnce([
+          {
+            srAction: SRApprovalStatusEnum.PUBLIC,
+            subdivision: { pid: '42' },
+          },
+          {
+            srAction: SRApprovalStatusEnum.PENDING,
+            subdivision: { pid: '99' },
+          },
+        ]);
 
         snapshotService.getMostRecentSnapshot.mockResolvedValueOnce({
           snapshotData: { profiles: mockProfiles },
@@ -323,10 +408,8 @@ describe('DisclosureService', () => {
           externalUser,
         );
 
-        expect(
-          profileQuestionsRepository.createQueryBuilder,
-        ).toHaveBeenCalledWith('pq');
-        expect(result).toBeDefined();
+        expect(result[0].pids).toEqual(['000-000-042']);
+        expect(result[0].historicalQuestionsApply).toBe(false);
       });
     });
   });

@@ -159,6 +159,25 @@ export type DeleteSiteResponse = {
   timestamp?: Maybe<Scalars['String']['output']>;
 };
 
+export type DisclosureOwnerDto = {
+  __typename?: 'DisclosureOwnerDTO';
+  authorizedAgent: Scalars['Boolean']['output'];
+  companyContact?: Maybe<Scalars['String']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+};
+
+export type DisclosureQuestionDto = {
+  __typename?: 'DisclosureQuestionDTO';
+  question: Scalars['String']['output'];
+  response: Scalars['String']['output'];
+};
+
+export type DisclosureQuestionGroupDto = {
+  __typename?: 'DisclosureQuestionGroupDTO';
+  category: Scalars['String']['output'];
+  questions: Array<DisclosureQuestionDto>;
+};
+
 export type DisclosureResponse = {
   __typename?: 'DisclosureResponse';
   data?: Maybe<Array<SiteProfilesDto>>;
@@ -1454,22 +1473,44 @@ export type SiteProfiles = {
 export type SiteProfilesDto = {
   __typename?: 'SiteProfilesDTO';
   apiAction?: Maybe<Scalars['String']['output']>;
+  comments?: Maybe<Scalars['String']['output']>;
+  completorName?: Maybe<Scalars['String']['output']>;
+  contactName?: Maybe<Scalars['String']['output']>;
   dateCompleted: Scalars['DateTime']['output'];
   govDocumentsComment?: Maybe<Scalars['String']['output']>;
+  historicalQuestionsApply?: Maybe<Scalars['Boolean']['output']>;
   id: Scalars['String']['output'];
+  latitude?: Maybe<Scalars['String']['output']>;
   localAuthDateForwarded?: Maybe<Scalars['DateTime']['output']>;
   localAuthDateRecd?: Maybe<Scalars['DateTime']['output']>;
   localAuthDateSubmitted?: Maybe<Scalars['DateTime']['output']>;
+  localAuthorityAddress?: Maybe<Scalars['String']['output']>;
+  localAuthorityAgency?: Maybe<Scalars['String']['output']>;
+  localAuthorityEmail?: Maybe<Scalars['String']['output']>;
+  localAuthorityFax?: Maybe<Scalars['String']['output']>;
+  localAuthorityName?: Maybe<Scalars['String']['output']>;
+  localAuthorityPhone?: Maybe<Scalars['String']['output']>;
+  longitude?: Maybe<Scalars['String']['output']>;
+  owners?: Maybe<Array<DisclosureOwnerDto>>;
+  pids?: Maybe<Array<Scalars['String']['output']>>;
   plannedActivityComment?: Maybe<Scalars['String']['output']>;
+  questionGroups?: Maybe<Array<DisclosureQuestionGroupDto>>;
+  regionalWasteManagerFax?: Maybe<Scalars['String']['output']>;
+  regionalWasteManagerName?: Maybe<Scalars['String']['output']>;
+  regionalWasteManagerPhone?: Maybe<Scalars['String']['output']>;
   rwmDateDecision?: Maybe<Scalars['DateTime']['output']>;
   rwmDateReceived?: Maybe<Scalars['DateTime']['output']>;
   rwmParticId?: Maybe<Scalars['String']['output']>;
+  siteAddress?: Maybe<Scalars['String']['output']>;
+  siteCity?: Maybe<Scalars['String']['output']>;
   siteDisclosureComment?: Maybe<Scalars['String']['output']>;
   siteId?: Maybe<Scalars['String']['output']>;
+  sitePostalCode?: Maybe<Scalars['String']['output']>;
   siteProfileQA?: Maybe<Array<SiteProfileQadto>>;
   siteProfileSchedule2Refs?: Maybe<Array<SiteProfileSchedule2RefDto>>;
   siteRegDateEntered?: Maybe<Scalars['DateTime']['output']>;
   siteRegDateRecd?: Maybe<Scalars['DateTime']['output']>;
+  siteRegistrarName?: Maybe<Scalars['String']['output']>;
   srAction?: Maybe<Scalars['String']['output']>;
   srValue?: Maybe<Scalars['Boolean']['output']>;
   userAction?: Maybe<Scalars['String']['output']>;

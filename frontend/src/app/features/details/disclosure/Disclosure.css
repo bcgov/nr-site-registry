@@ -104,6 +104,23 @@
   color: var(--typography-color-disabled) !important;
 }
 
+.disclosure-question-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 2.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.disclosure-question-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.disclosure-question-answer {
+  flex: 0 0 4.5rem;
+  font-weight: 700;
+}
+
 .custom-disclosure-boarder {
   padding: var(--layout-padding-small) 0px var(--layout-padding-small) 0px;
   border-top: 1px solid var(--surface-border-light, #d8d8d8);

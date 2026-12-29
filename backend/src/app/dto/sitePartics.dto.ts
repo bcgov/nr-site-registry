@@ -13,6 +13,20 @@ export class SiteParticsResponse extends ResponseDto {
 }
 
 @ObjectType()
+export class SiteParticRoleDto extends ChangeAuditObjectTypeDTO {
+  @Field()
+  particRoleId: string;
+
+  @Field()
+  @IsString()
+  prCode: string;
+
+  @Field()
+  @IsString()
+  description: string;
+}
+
+@ObjectType()
 export class SiteParticsDto extends ChangeAuditObjectTypeDTO {
   @Field()
   particRoleId: string;
@@ -51,6 +65,13 @@ export class SiteParticsDto extends ChangeAuditObjectTypeDTO {
   @Field()
   @IsString()
   description: string;
+
+  @Field({ nullable: true })
+  @IsString()
+  roleDescriptions?: string;
+
+  @Field(() => [SiteParticRoleDto], { nullable: true })
+  roles?: SiteParticRoleDto[];
 }
 
 @InputType()

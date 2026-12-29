@@ -81,6 +81,25 @@ export const columns: SectionColumn[] = [
   },
   {
     id: 4,
+    displayName: 'Site Profile Completed',
+    active: true,
+    graphQLPropertyName: 'sprofDateCompleted',
+    columnSize: ColumnSize.Default,
+    displayType: {
+      type: FormFieldType.Date,
+      label: 'Site Profile Completed',
+      graphQLPropertyName: 'sprofDateCompleted',
+      value: '',
+      tableMode: true,
+      isDisabled: true,
+      customLabelCss: 'custom-parcelDescriptions-lbl-text',
+      customInputTextCss: 'custom-parcelDescriptions-input-text',
+      customEditLabelCss: 'custom-parcelDescriptions-edit-label',
+      customEditInputTextCss: 'custom-parcelDescriptions-edit-input',
+    },
+  },
+  {
+    id: 5,
     displayName: 'Land Description',
     active: true,
     graphQLPropertyName: 'landDescription',
@@ -144,6 +163,7 @@ const parcelSortFieldByColumnId: Record<string, string> = {
   descriptionType: 'description_type',
   idPinNumber: 'id_pin_number',
   dateNoted: 'date_noted',
+  sprofDateCompleted: 'sprof_date_completed',
   landDescription: 'land_description',
 };
 

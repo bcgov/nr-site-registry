@@ -14,6 +14,25 @@ export class DocumentResponse extends ResponseDto {
 }
 
 @ObjectType()
+export class DocumentAuthorDto extends ChangeAuditObjectTypeDTO {
+  @Field({ nullable: true })
+  @IsString()
+  docParticId: string;
+
+  @Field({ nullable: true })
+  @IsString()
+  psnorgId: string;
+
+  @Field({ nullable: true })
+  @IsString()
+  displayName: string;
+
+  @Field({ nullable: true })
+  @IsString()
+  organizationName?: string;
+}
+
+@ObjectType()
 export class DocumentDto extends ChangeAuditObjectTypeDTO {
   @Field()
   @IsString()
@@ -34,6 +53,13 @@ export class DocumentDto extends ChangeAuditObjectTypeDTO {
   @Field({ nullable: true })
   @IsString()
   organizationName?: string;
+
+  @Field({ nullable: true })
+  @IsString()
+  authorNames?: string;
+
+  @Field(() => [DocumentAuthorDto], { nullable: true })
+  authors?: DocumentAuthorDto[];
 
   @Field()
   @IsString()

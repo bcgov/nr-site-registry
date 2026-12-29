@@ -103,6 +103,7 @@ describe('ParcelDescriptionsService', () => {
     let returnDescriptionType: string;
     let returnIdPinNumber: string;
     let returnDateNoted: string;
+    let returnSprofDateCompleted: string;
     let returnLandDescription: string;
     let returnUserAction: string;
     let returnSrAction: string;
@@ -140,6 +141,7 @@ describe('ParcelDescriptionsService', () => {
             description_type: returnDescriptionType,
             id_pin_number: returnIdPinNumber,
             date_noted: returnDateNoted,
+            sprof_date_completed: returnSprofDateCompleted,
             land_description: returnLandDescription,
             user_action: returnUserAction,
             sr_action: returnSrAction,
@@ -180,6 +182,7 @@ describe('ParcelDescriptionsService', () => {
       returnDescriptionType = 'Parcel Id';
       returnIdPinNumber = '123456';
       returnDateNoted = '2024-08-07T00:00:00.000Z';
+      returnSprofDateCompleted = '2016-10-31T00:00:00.000Z';
       returnLandDescription = 'A parcel of land';
       returnUserAction = 'updated';
       returnSrAction = 'approved'; // I don't actually know if this is a real-world value it could assume.
@@ -270,6 +273,7 @@ describe('ParcelDescriptionsService', () => {
                 descriptionType: returnDescriptionType,
                 idPinNumber: returnIdPinNumber,
                 dateNoted: new Date(returnDateNoted),
+                sprofDateCompleted: new Date(returnSprofDateCompleted),
                 landDescription: returnLandDescription,
                 userAction: returnUserAction,
                 srAction: returnSrAction,
@@ -371,6 +375,7 @@ describe('ParcelDescriptionsService', () => {
                 descriptionType: returnDescriptionType,
                 idPinNumber: returnIdPinNumber,
                 dateNoted: new Date(returnDateNoted),
+                sprofDateCompleted: new Date(returnSprofDateCompleted),
                 landDescription: returnLandDescription,
                 userAction: returnUserAction,
                 srAction: returnSrAction,
@@ -1010,7 +1015,7 @@ describe('ParcelDescriptionsService', () => {
       siteId = '10';
       inputParcelDescriptions = [
         {
-          id: '1',
+          id: '100',
           descriptionType: ParcelDescriptionType.CrownLandPIN,
           idPinNumber: '654321',
           dateNoted: today,
@@ -1075,7 +1080,6 @@ describe('ParcelDescriptionsService', () => {
         srAction: SRApprovalStatusEnum.PUBLIC,
         userAction: UserActionEnum.DEFAULT,
         id: '1',
-        dateNoted: today,
         pin: '654321',
         pid: null,
         bcaaFolioNumber: null,
@@ -1113,8 +1117,8 @@ describe('ParcelDescriptionsService', () => {
 
       findByMock = jest
         .fn()
-        .mockResolvedValueOnce(subdivisionFindByResult)
-        .mockResolvedValueOnce(siteSubdivisionFindByResult);
+        .mockResolvedValueOnce(siteSubdivisionFindByResult)
+        .mockResolvedValueOnce(subdivisionFindByResult);
       saveMock = jest
         .fn()
         .mockResolvedValueOnce(subdivisionSaveResult)
@@ -1306,7 +1310,7 @@ describe('ParcelDescriptionsService', () => {
       siteId = '10';
       inputParcelDescriptions = [
         {
-          id: subdivId,
+          id: siteSubdivId,
           descriptionType: ParcelDescriptionType.CrownLandPIN,
           idPinNumber: '123456',
           dateNoted: today,
@@ -1369,12 +1373,13 @@ describe('ParcelDescriptionsService', () => {
 
       findByMock = jest
         .fn()
-        .mockResolvedValueOnce(subdivisionFindByResult)
-        .mockResolvedValueOnce(siteSubdivisionFindByResult);
+        .mockResolvedValueOnce(siteSubdivisionFindByResult)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(subdivisionFindByResult);
       removeMock = jest
         .fn()
-        .mockResolvedValue(subdivisionRemoveResult)
-        .mockResolvedValue(siteSubdivisionRemoveResult);
+        .mockResolvedValue(siteSubdivisionRemoveResult)
+        .mockResolvedValue(subdivisionRemoveResult);
 
       // Reusing the injected entity manager as the passed-in entity manager
       // isn't strictly accurate, but it makes the mocking process much easier.

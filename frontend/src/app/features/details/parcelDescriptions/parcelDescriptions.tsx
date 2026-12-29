@@ -453,6 +453,7 @@ const ParcelDescriptions = () => {
       descriptionType: ParcelDescriptionType.ParcelID,
       idPinNumber: '',
       dateNoted: new Date(),
+      sprofDateCompleted: null,
       landDescription: '',
       apiAction: UserActionEnum.added,
       srAction: SRApprovalStatusEnum.Pending,

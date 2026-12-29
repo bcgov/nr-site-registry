@@ -34,6 +34,10 @@ import { RequestStatus } from '../../../helpers/requests/status';
 import Notation from '../notations/Notation';
 import { SiteDetailsMode } from '../dto/SiteDetailsMode';
 import { UserType } from '../../../helpers/requests/userType';
+import {
+  flattenDocumentsForSave,
+  flattenParticipantsForSave,
+} from '../duplicateRecordDisplay';
 import { GetNotationConfig } from '../notations/NotationsConfig';
 import {
   ministryContactDrpdown,
@@ -291,10 +295,15 @@ const SRUpdates = () => {
     if (documentsData) {
       const uniquePsnOrgs: any = Array.from(
         new Map(
-          documentsData.map((item: any) => [
-            item.psnorgId,
-            { key: item.psnorgId, value: item.displayName },
-          ]),
+          documentsData.flatMap((item: any) => {
+            const authors = item.authors?.length
+              ? item.authors
+              : [{ psnorgId: item.psnorgId, displayName: item.displayName }];
+            return authors.map((author: any) => [
+              author.psnorgId,
+              { key: author.psnorgId, value: author.displayName },
+            ]);
+          }),
         ).values(),
       );
       setInternalDocRow((prev) =>
@@ -560,7 +569,7 @@ const SRUpdates = () => {
     if (updatedRecord !== null) {
       let saveDTO = {
         ...getDefaultObjectForSaving(),
-        siteParticipants: updatedRecord,
+        siteParticipants: flattenParticipantsForSave([updatedRecord]),
       };
 
       dispatch(updateSiteDetailsForApproval(saveDTO));
@@ -642,7 +651,7 @@ const SRUpdates = () => {
     delete updatedDocument?.whenUpdated;
     let saveDTO = {
       ...getDefaultObjectForSaving(),
-      documents: updatedDocument,
+      documents: flattenDocumentsForSave([updatedDocument]),
     };
 
     dispatch(updateSiteDetailsForApproval(saveDTO));

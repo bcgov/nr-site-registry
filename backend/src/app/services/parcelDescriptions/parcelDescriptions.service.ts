@@ -162,6 +162,9 @@ export class ParcelDescriptionsService {
         rawResult.land_description,
         rawResult.user_action,
         rawResult.sr_action,
+        rawResult.sprof_date_completed
+          ? new Date(rawResult.sprof_date_completed)
+          : null,
       );
     });
 
@@ -387,29 +390,33 @@ export class ParcelDescriptionsService {
     );
 
     const now = new Date();
-    // Fetch subdivision and siteSubdivision entities to update.
-    const subdivIds = parcelDescriptions.map((parcelDescription) => {
+    // Parcel rows are site-subdivision links. Historical profiles can attach
+    // the same subdivision to a site more than once.
+    const siteSubdivIds = parcelDescriptions.map((parcelDescription) => {
       return parcelDescription.id;
-    });
-    let subdivisions = await transactionalEntityManager.findBy(Subdivisions, {
-      id: In(subdivIds),
     });
     let siteSubdivisions = await transactionalEntityManager.findBy(
       SiteSubdivisions,
       {
-        subdivId: In(subdivIds),
+        siteSubdivId: In(siteSubdivIds),
         siteId: siteId,
       },
     );
+    const subdivIds = siteSubdivisions.map((siteSubdivision) => {
+      return siteSubdivision.subdivId;
+    });
+    let subdivisions = await transactionalEntityManager.findBy(Subdivisions, {
+      id: In(subdivIds),
+    });
 
     // Parse each parcel description's properties into its subdivision and
     // siteSubdivision database entities.
     parcelDescriptions.forEach((parcelDescription) => {
-      let subdivision = subdivisions.find((subdivision) => {
-        return subdivision.id === parcelDescription.id;
-      });
       let siteSubdivision = siteSubdivisions.find((siteSubdivision) => {
-        return siteSubdivision.subdivId === parcelDescription.id;
+        return siteSubdivision.siteSubdivId === parcelDescription.id;
+      });
+      let subdivision = subdivisions.find((subdivision) => {
+        return subdivision.id === siteSubdivision?.subdivId;
       });
       if (subdivision === undefined || siteSubdivision === undefined) {
         // This should only happen if the front end becomes out of sync with the
@@ -436,7 +443,6 @@ export class ParcelDescriptionsService {
         ParcelDescriptionType.CrownLandFileNumber
           ? parcelDescription.idPinNumber
           : null;
-      subdivision.dateNoted = parcelDescription.dateNoted;
       subdivision.srAction = parcelDescription.srAction;
       subdivision.userAction =
         parcelDescription.srAction === SRApprovalStatusEnum.PUBLIC ||
@@ -499,19 +505,19 @@ export class ParcelDescriptionsService {
       'parcelDescriptionService.deleteParcelDescriptionsForSite() start',
     );
 
-    const subdivIds = parcelDescriptions.map((parcelDescription) => {
+    const siteSubdivIds = parcelDescriptions.map((parcelDescription) => {
       return parcelDescription.id;
-    });
-    let subdivisions = await transactionalEntityManager.findBy(Subdivisions, {
-      id: In(subdivIds),
     });
     let siteSubdivisions = await transactionalEntityManager.findBy(
       SiteSubdivisions,
-      { subdivId: In(subdivIds), siteId: siteId },
+      { siteSubdivId: In(siteSubdivIds), siteId: siteId },
     );
+    const subdivIds = siteSubdivisions.map((siteSubdivision) => {
+      return siteSubdivision.subdivId;
+    });
 
     try {
-      await transactionalEntityManager.remove(subdivisions);
+      await transactionalEntityManager.remove(siteSubdivisions);
     } catch (error) {
       this.sitesLogger.error(
         'Exception occured in parcelDescriptionService.deleteParcelDescriptionsForSite() end',
@@ -520,16 +526,33 @@ export class ParcelDescriptionsService {
       throw new BadRequestException('Failed removing Parcel Description.');
     }
 
-    try {
-      await transactionalEntityManager.remove(siteSubdivisions);
-    } catch (error) {
-      // This code is called within a transaction in the site service, so the
-      // previous save should be rolled back if there is a failure here.
-      this.sitesLogger.error(
-        'Exception occured in parcelDescriptionService.deleteParcelDescriptionsForSite() end',
-        JSON.stringify(error),
-      );
-      throw new BadRequestException('Failed removing Parcel Description.');
+    const remainingLinks =
+      subdivIds.length > 0
+        ? await transactionalEntityManager.findBy(SiteSubdivisions, {
+            subdivId: In(subdivIds),
+          })
+        : [];
+    const subdivIdsStillLinked = new Set(
+      remainingLinks.map((siteSubdivision) => siteSubdivision.subdivId),
+    );
+    const subdivIdsToRemove = subdivIds.filter(
+      (subdivId) => !subdivIdsStillLinked.has(subdivId),
+    );
+    if (subdivIdsToRemove.length > 0) {
+      let subdivisions = await transactionalEntityManager.findBy(Subdivisions, {
+        id: In(subdivIdsToRemove),
+      });
+      try {
+        await transactionalEntityManager.remove(subdivisions);
+      } catch (error) {
+        // This code is called within a transaction in the site service, so the
+        // previous save should be rolled back if there is a failure here.
+        this.sitesLogger.error(
+          'Exception occured in parcelDescriptionService.deleteParcelDescriptionsForSite() end',
+          JSON.stringify(error),
+        );
+        throw new BadRequestException('Failed removing Parcel Description.');
+      }
     }
 
     this.sitesLogger.log(

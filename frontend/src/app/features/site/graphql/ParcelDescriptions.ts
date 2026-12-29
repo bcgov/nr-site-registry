@@ -31,6 +31,7 @@ export const graphQLParcelDescriptionBySiteId = () => {
           descriptionType
           idPinNumber
           dateNoted
+          sprofDateCompleted
           landDescription
           srAction
           userAction

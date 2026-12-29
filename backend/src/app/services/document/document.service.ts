@@ -73,8 +73,8 @@ export class DocumentService {
         }
       }
 
-      // Process and format the documents
-      const response = result.flatMap((res) => {
+      // Return one document per site_docs.id, with every author retained.
+      const response = result.map((res) => {
         const submissionDate = res?.submissionDate;
         const formattedSubmissionDate = submissionDate
           ? new Date(submissionDate) instanceof Date &&
@@ -89,44 +89,41 @@ export class DocumentService {
             ? new Date(documentDate).toISOString() // Convert to ISO string if valid
             : null // Set to null if it's not a valid date
           : null; // Handle null or undefined effectiveDate
-        // Base document structure
+        const authors = (res.siteDocPartics ?? []).map((sdp) => ({
+          docParticId: sdp.id,
+          psnorgId: sdp.psnorgId,
+          displayName: sdp.psnorg?.displayName ?? '',
+          organizationName: sdp.psnorg?.organizationName,
+          srAction: sdp.srAction,
+          srValue: sdp.srAction === SRApprovalStatusEnum.PUBLIC,
+        }));
+        const firstAuthor = authors[0];
+        const authorNames = authors
+          .map((author) => author.displayName)
+          .filter((name) => name?.trim())
+          .join(', ');
         const document = {
           id: res.id,
           siteId: res.siteId,
           title: res.title,
           submissionDate: formattedSubmissionDate,
-          srAction: res.srAction === SRApprovalStatusEnum.PUBLIC,
+          srAction:
+            res.srAction === SRApprovalStatusEnum.PUBLIC ||
+            firstAuthor?.srAction === SRApprovalStatusEnum.PUBLIC,
           documentDate: formattedDocumentDate,
           bucketId: res.bucketId,
           objectId: res.objectId,
           whenCreated: res.whenCreated,
           whenUpdated: res.whenUpdated,
+          authors,
+          authorNames,
+          docParticId: firstAuthor?.docParticId ?? '',
+          psnorgId: firstAuthor?.psnorgId ?? '',
+          displayName: authorNames,
+          organizationName: firstAuthor?.organizationName ?? '',
         };
 
-        // If there are associated siteDocPartics, map them
-        if (res.siteDocPartics?.length > 0) {
-          return res.siteDocPartics.map((sdp) => ({
-            ...document,
-            srAction:
-              res.srAction === SRApprovalStatusEnum.PUBLIC ||
-              sdp.srAction === SRApprovalStatusEnum.PUBLIC
-                ? true
-                : false,
-            docParticId: sdp.id,
-            psnorgId: sdp.psnorgId,
-            displayName: sdp.psnorg.displayName,
-            organizationName: sdp.psnorg.organizationName,
-          }));
-        }
-
-        // If no siteDocPartics, return a single document with default values
-        return [
-          {
-            ...document,
-            psnorgId: '',
-            displayName: '',
-          },
-        ];
+        return document;
       });
 
       // Convert plain objects to DocumentDto instances

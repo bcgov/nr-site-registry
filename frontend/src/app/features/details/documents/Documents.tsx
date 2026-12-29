@@ -159,10 +159,15 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
     if (status === RequestStatus.success && siteDocuments) {
       const uniquePsnOrgs: any = Array.from(
         new Map(
-          siteDocuments.map((item: any) => [
-            item.psnorgId,
-            { key: item.psnorgId, value: item.displayName },
-          ]),
+          siteDocuments.flatMap((item: any) => {
+            const authors = item.authors?.length
+              ? item.authors
+              : [{ psnorgId: item.psnorgId, displayName: item.displayName }];
+            return authors.map((author: any) => [
+              author.psnorgId,
+              { key: author.psnorgId, value: author.displayName },
+            ]);
+          }),
         ).values(),
       );
       if (JSON.stringify(uniquePsnOrgs) !== JSON.stringify(options)) {
@@ -212,7 +217,18 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
         );
       }
 
-      setFormData(siteDocuments);
+      setFormData(
+        siteDocuments.map((document: any) => ({
+          ...document,
+          authorNames:
+            document.authorNames ||
+            document.authors
+              ?.map((author: any) => author.displayName)
+              .filter(Boolean)
+              .join(', ') ||
+            document.displayName,
+        })),
+      );
     }
   }, [siteDocuments, status]);
 

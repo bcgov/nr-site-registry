@@ -4,6 +4,7 @@ const entitled: SiteTabAccessInput = {
   tab: 'notations',
   isAuthLoading: false,
   isAuthenticated: true,
+  hasSiteRole: true,
   isSnapshotLoading: false,
   isClient: false,
   hasPurchasedSnapshot: false,
@@ -29,6 +30,12 @@ describe('decideSiteTabAccess', () => {
         isAuthenticated: false,
       }),
     ).toBe('signIn');
+  });
+
+  it('returns a signed-in user without a Site role to Summary', () => {
+    expect(decideSiteTabAccess({ ...entitled, hasSiteRole: false })).toBe(
+      'redirectToSummary',
+    );
   });
 
   it('shows the purchase prompt for an unpurchased Client', () => {

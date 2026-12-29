@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { getAxiosInstance, getUser } from '../../../helpers/utility';
+import { getAxiosInstance, hasSiteRole } from '../../../helpers/utility';
 import { print } from 'graphql';
 import {
   getSiteInsightsQL,
@@ -33,24 +33,24 @@ export const fetchSitesDetails = createAsyncThunk(
   async (args: { siteId: string; showPending: Boolean }) => {
     try {
       const { siteId } = args;
-      const user = getUser();
+      const isSiteUser = hasSiteRole();
       const response = await getAxiosInstance().post(GRAPHQL, {
-        operationName: user
+        operationName: isSiteUser
           ? 'findSiteBySiteIdLoggedInUser'
           : 'findSiteBySiteId',
         query: print(
-          user
+          isSiteUser
             ? graphqlSiteDetailsQueryForLoggedIn()
             : graphqlSiteDetailsQuery(),
         ),
-        variables: user
+        variables: isSiteUser
           ? {
               siteId: args.siteId,
               pending: args.showPending,
             }
           : { siteId: args.siteId },
       });
-      return user
+      return isSiteUser
         ? response.data?.data?.findSiteBySiteIdLoggedInUser?.data
         : response.data?.data?.findSiteBySiteId?.data;
     } catch (error) {

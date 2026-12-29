@@ -3,7 +3,11 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useAuth } from 'react-oidc-context';
 
-import { isUserOfType, UserRoleType } from '../../../helpers/utility';
+import {
+  hasSiteRole,
+  isUserOfType,
+  UserRoleType,
+} from '../../../helpers/utility';
 import { RequestStatus } from '../../../helpers/requests/status';
 import { siteDetailsMode } from '../../site/dto/SiteSlice';
 import { hasUserPurchasedSnapshot, snapshots } from '../snapshot/SnapshotSlice';
@@ -40,6 +44,7 @@ const SiteTabAccessGate = ({ tab, children }: SiteTabAccessGateProps) => {
     tab,
     isAuthLoading: Boolean(auth?.isLoading),
     isAuthenticated: auth?.user != null,
+    hasSiteRole: hasSiteRole(),
     isSnapshotLoading,
     isClient: Boolean(isUserOfType(UserRoleType.CLIENT)),
     hasPurchasedSnapshot: Boolean(hasPurchasedSnapshot),

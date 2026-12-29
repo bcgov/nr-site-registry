@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 
 import { AppDispatch } from '../../../Store';
 import { Button } from '../../../components/button/Button';
-import { getUser, isUserOfType, UserRoleType } from '../../../helpers/utility';
+import { canAddToCartOrFolio, getUser } from '../../../helpers/utility';
 import { signInWithReturnUrl } from '../../../auth/returnUrl';
 import AddToFolio from '../../folios/AddToFolio';
 import {
@@ -52,7 +52,7 @@ export const SearchResultsActions: FC<SearchResultsActionsProps> = ({
 
   return (
     <div className="search-result-actions">
-      {!isUserOfType(UserRoleType.INTERNAL) && (
+      {canAddToCartOrFolio() && (
         <Button
           onClick={handleAddToShoppingCart}
           disabled={selectedRows.length === 0}
@@ -61,7 +61,7 @@ export const SearchResultsActions: FC<SearchResultsActionsProps> = ({
           Add Selected To Cart
         </Button>
       )}
-      {!isUserOfType(UserRoleType.INTERNAL) && (
+      {canAddToCartOrFolio() && (
         <AddToFolio
           label="Add Selected To Folio"
           disabled={selectedRows.length === 0}

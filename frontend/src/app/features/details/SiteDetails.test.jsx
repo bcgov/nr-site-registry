@@ -16,6 +16,13 @@ import * as utility from '../../helpers/utility';
 import { updateSiteDetailsMode } from '../site/dto/SiteSlice';
 import { SiteDetailsMode } from './dto/SiteDetailsMode';
 import { resetEditQueryState } from './navigation/editQuery';
+import * as associateSlice from './associates/AssociateSlice';
+import * as dashboardSlice from '../dashboard/DashboardSlice';
+import * as disclosureSlice from './disclosure/DisclosureSlice';
+import * as documentsSlice from './documents/DocumentsSlice';
+import * as notationSlice from './notations/NotationSlice';
+import * as participantSlice from './participants/ParticipantSlice';
+import * as snapshotSlice from './snapshot/SnapshotSlice';
 
 // ---- Module Mocks (must be before component mocks) ----
 jest.mock('@react-pdf/renderer', () => ({
@@ -284,6 +291,9 @@ const setup = ({
     return false;
   });
   jest
+    .spyOn(utility, 'hasSiteRole')
+    .mockReturnValue(isClient || isInternal || isSR);
+  jest
     .spyOn(utility, 'getUser')
     .mockReturnValue(
       loggedIn
@@ -469,6 +479,34 @@ describe('SiteDetails', () => {
       renderSite();
       const pills = await screen.findByTestId('nav-pills');
       expect(pills).toBeInTheDocument();
+    });
+  });
+
+  // The API refuses these without a role, and the page shows a refused snapshot in place of the site.
+  describe('Signed in', () => {
+    it.each([
+      ['without a Site role, sees what a visitor sees', {}, false],
+      ['with a Site role, sees the whole site', { isInternal: true }, true],
+    ])('%s', async (_user, roles, hasRole) => {
+      const requests = [
+        jest.spyOn(snapshotSlice, 'fetchSnapshots'),
+        jest.spyOn(participantSlice, 'fetchSiteParticipants'),
+        jest.spyOn(notationSlice, 'fetchNotationParticipants'),
+        jest.spyOn(documentsSlice, 'fetchDocuments'),
+        jest.spyOn(associateSlice, 'fetchAssociatedSites'),
+        jest.spyOn(disclosureSlice, 'fetchSiteDisclosure'),
+        jest.spyOn(dashboardSlice, 'addRecentView'),
+      ];
+      setup(roles);
+      renderSite();
+
+      expect(await screen.findByTestId('nav-pills')).toHaveAttribute(
+        'data-disabled',
+        String(!hasRole),
+      );
+      expect(requests.map(({ mock }) => mock.calls.length > 0)).toEqual(
+        requests.map(() => hasRole),
+      );
     });
   });
 

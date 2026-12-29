@@ -4,13 +4,11 @@ import './UserAccount.css';
 import { DropdownIcon, DropdownUpIcon } from '../common/icon';
 import { useAuth } from 'react-oidc-context';
 import { getUser } from '../../helpers/utility';
+import { getClientSettings } from '../../auth/UserManagerSetting';
 import Avatar from '../avatar/Avatar';
 
 const UserAccount = (props: any) => {
-  const authRedirectUri =
-    ((window as any)._env_ &&
-      (window as any)._env_.REACT_APP_AUTH_LOGOUT_REDIRECT_URI) ||
-    process.env.REACT_APP_AUTH_LOGOUT_REDIRECT_URI;
+  const authRedirectUri = getClientSettings().post_logout_redirect_uri ?? '';
   const auth = useAuth();
   const loggedInUser = getUser();
 

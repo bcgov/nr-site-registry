@@ -46,6 +46,7 @@ import { SnapshotsService } from '../snapshot/snapshot.service';
 import { Snapshots } from '../../entities/snapshots.entity';
 import { Place } from '../../entities/placeEntity';
 import { UserTypeEum } from '../../common/userType';
+import { shortAuditName } from '../../common/tokenClaims';
 import {
   BC_ALBERS,
   dmsToDecimal,
@@ -2268,7 +2269,7 @@ export class SiteService {
               sprofDateCompleted,
               srAction: ref.srAction,
               userAction: UserActionEnum.ADDED,
-              whoCreated: userInfo?.givenName || '',
+              whoCreated: shortAuditName(userInfo),
               whenCreated: new Date(),
               whoUpdated: userInfo?.givenName || '',
               whenUpdated: new Date(),
@@ -3096,9 +3097,7 @@ export class SiteService {
       );
       if (siteRegistryRecord !== null) {
         siteRegistryRecord.lastApprovalDate = new Date();
-        siteRegistryRecord.regUserid = userInfo?.givenName
-          ? userInfo?.givenName
-          : '';
+        siteRegistryRecord.regUserid = shortAuditName(userInfo);
         await transactionalEntityManager.save(siteRegistryRecord);
       }
       this.sitesLogger.log(

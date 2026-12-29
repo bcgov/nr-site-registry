@@ -8,15 +8,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SiteModule } from './app/site.module';
-import {
-  AuthGuard,
-  KeycloakConnectModule,
-  ResourceGuard,
-  RoleGuard,
-} from 'nest-keycloak-connect';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { KeycloakConnectModule } from 'nest-keycloak-connect';
+import { APP_FILTER } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CustomExceptionFilter } from './app/filters/customExceptionFilters';
+import { siteGuards } from './app/guards/siteGuards';
 import { LatLngTupleScalar } from './app/scalars/latLngTuple';
 import { MetricsModule } from './app/metrics/metrics.module';
 import { GraphqlMetricsPlugin } from './app/metrics/graphql-metrics.plugin';
@@ -74,18 +70,7 @@ import { GraphqlMetricsPlugin } from './app/metrics/graphql-metrics.plugin';
   providers: [
     AppService,
     LatLngTupleScalar,
-    {
-      provide: APP_GUARD,
-      useClass: AuthGuard,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: ResourceGuard,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: RoleGuard,
-    },
+    ...siteGuards,
     {
       provide: APP_FILTER,
       useClass: CustomExceptionFilter,

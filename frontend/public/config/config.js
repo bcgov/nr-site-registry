@@ -12,5 +12,10 @@ window["_env_"] = {
   "REACT_APP_AUTH_REVOKE_TOKENS_ON_SIGNOUT": "true",
   "REACT_APP_SITE_INTERNAL_USER_ROLE": "site-internal-user",
   "REACT_APP_SITE_EXTERNAL_USER_ROLE": "site-external-user",
-  "REACT_APP_SITE_REGISTRAR_USER_ROLE": "site-registrar"
+  "REACT_APP_SITE_REGISTRAR_USER_ROLE": "site-registrar",
+  // SRS-1828: shared platform navigation for staff, and the CATS and SITE base URLs it links to
+  "REACT_APP_PLATFORM_NAV": "false",
+  "REACT_APP_CATS_URL": "http://localhost:3000",
+  "REACT_APP_SITE_URL": "http://localhost:4000",
+  "REACT_APP_CATS_INTERNAL_USER_ROLE": "site-internal-user"
 };

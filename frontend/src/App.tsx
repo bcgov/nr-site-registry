@@ -7,9 +7,25 @@ import '@bcgov/bc-sans/css/BCSans.css';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import SideBar from './app/components/navigation/SideBar';
+import SitePlatformLayout from './app/components/navigation/platform/SitePlatformLayout';
+import { usePlatformNav } from './app/components/navigation/platform/usePlatformNav';
 import '@bcgov/bc-sans/css/BCSans.css';
 
 function App() {
+  // SRS-1828: the shared platform navigation, for SITE staff while REACT_APP_PLATFORM_NAV is on.
+  const platformNav = usePlatformNav();
+
+  if (platformNav) {
+    return (
+      <>
+        <SitePlatformLayout nav={platformNav}>
+          <Outlet />
+        </SitePlatformLayout>
+        <ToastContainer />
+      </>
+    );
+  }
+
   return (
     <div className="container-fluid p-0">
       <Header />

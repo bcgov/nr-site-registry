@@ -228,6 +228,27 @@ export enum UserRoleType {
   PUBLIC = 'public',
 }
 
+/** Token role name of SITE external users (clients). */
+export const getSiteExternalUserRole = (): string =>
+  process.env.REACT_APP_SITE_EXTERNAL_USER_ROLE ||
+  ((window as any)._env_ &&
+    (window as any)._env_.REACT_APP_SITE_EXTERNAL_USER_ROLE) ||
+  'site-external-user';
+
+/** Token role name of SITE internal (staff) users. */
+export const getSiteInternalUserRole = (): string =>
+  process.env.REACT_APP_SITE_INTERNAL_USER_ROLE ||
+  ((window as any)._env_ &&
+    (window as any)._env_.REACT_APP_SITE_INTERNAL_USER_ROLE) ||
+  'site-internal-user';
+
+/** Token role name of site registrars. */
+export const getSiteRegistrarRole = (): string =>
+  process.env.REACT_APP_SITE_REGISTRAR_USER_ROLE ||
+  ((window as any)._env_ &&
+    (window as any)._env_.REACT_APP_SITE_REGISTRAR_USER_ROLE) ||
+  'site-site-registrar';
+
 export const isUserOfType = (roleType: UserRoleType) => {
   const user = getUser();
 
@@ -235,37 +256,19 @@ export const isUserOfType = (roleType: UserRoleType) => {
     const userRoles: any = user.profile?.role;
     switch (roleType) {
       case 'client':
-        const externalUserRole =
-          process.env.REACT_APP_SITE_EXTERNAL_USER_ROLE ||
-          ((window as any)._env_ &&
-            (window as any)._env_.REACT_APP_SITE_EXTERNAL_USER_ROLE) ||
-          'site-external-user';
-
-        if (userRoles.includes(externalUserRole)) {
+        if (userRoles.includes(getSiteExternalUserRole())) {
           return true;
         } else {
           return false;
         }
       case 'internal':
-        const internalUserRole =
-          process.env.REACT_APP_SITE_INTERNAL_USER_ROLE ||
-          ((window as any)._env_ &&
-            (window as any)._env_.REACT_APP_SITE_INTERNAL_USER_ROLE) ||
-          'site-internal-user';
-
-        if (userRoles.includes(internalUserRole)) {
+        if (userRoles.includes(getSiteInternalUserRole())) {
           return true;
         } else {
           return false;
         }
       case 'sr':
-        const srUserRole =
-          process.env.REACT_APP_SITE_REGISTRAR_USER_ROLE ||
-          ((window as any)._env_ &&
-            (window as any)._env_.REACT_APP_SITE_REGISTRAR_USER_ROLE) ||
-          'site-site-registrar';
-
-        if (userRoles.includes(srUserRole)) {
+        if (userRoles.includes(getSiteRegistrarRole())) {
           return true;
         } else {
           return false;

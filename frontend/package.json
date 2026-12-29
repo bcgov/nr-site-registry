@@ -7,7 +7,7 @@
   },
   "dependencies": {
     "@apollo/client": "^3.7.0",
-    "@bcgov/bc-sans": "^1.0.1",
+    "@bcgov/bc-sans": "^2.1.0",
     "@bcgov/design-tokens": "3.2.0",
     "@bcgov/srs-platform-nav": "file:vendor/npm/bcgov-srs-platform-nav-0.0.0.tgz",
     "@emotion/react": "^11.10.4",

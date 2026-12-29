@@ -42,8 +42,9 @@
   min-height: calc(100vh - 58px);
 }
 
+/* Fallbacks are shown until BC Sans has loaded; without them the browser shows its serif font. */
 * {
-  font-family: 'BCSans' !important;
+  font-family: 'BC Sans', 'Noto Sans', Verdana, Arial, sans-serif !important;
 }
 
 .sidebar-container {

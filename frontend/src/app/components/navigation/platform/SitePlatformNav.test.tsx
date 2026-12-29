@@ -122,6 +122,22 @@ describe('platform navigation (SRS-1828)', () => {
     expect(linkLabels()).not.toContain('SR Approvals');
   });
 
+  it('shows the program rail: SRS current, the other programs muted', () => {
+    renderApp();
+    const rail = screen.getByRole('navigation', { name: 'Programs' });
+    const srs = within(rail).getByRole('link', {
+      name: 'Site Remediation Services',
+    });
+    expect(srs).toHaveAttribute('href', 'https://site.example/search');
+    expect(srs).toHaveAttribute('aria-current', 'true');
+    expect(within(rail).getAllByRole('link')).toHaveLength(1);
+    ['IPM', 'ORI', 'HAZ'].forEach((program) =>
+      expect(
+        within(rail).getByText(`${program} (not available yet)`),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it('shows SR Approvals to site registrars', () => {
     signIn([SITE_REGISTRAR]);
     renderApp('/review');

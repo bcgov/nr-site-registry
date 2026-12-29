@@ -28,7 +28,7 @@ interface SitePlatformLayoutProps {
 
 /**
  * SITE page frame with the shared platform navigation (SRS-1828): top bar, the SRS apps with
- * their links, the account menu, and the page in `<main>`. Replaces the SITE header and side
+ * their links, the account menu, the program rail, and the page in `<main>`. Replaces the SITE header and side
  * bar for staff while `REACT_APP_PLATFORM_NAV` is on.
  */
 const SitePlatformLayout = ({ nav, children }: SitePlatformLayoutProps) => {
@@ -54,6 +54,8 @@ const SitePlatformLayout = ({ nav, children }: SitePlatformLayoutProps) => {
       apps={nav.apps}
       sections={nav.sections}
       userRoles={nav.userRoles}
+      programs={nav.programs}
+      currentProgram={nav.currentProgram}
       activePath={location.pathname}
       renderLink={renderLink}
       logoSrc={logo}

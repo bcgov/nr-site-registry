@@ -28,7 +28,7 @@ const parcelDescriptionQueryHead = `
         WHEN sites.subdivisions.crown_lands_file_no IS NOT NULL THEN sites.subdivisions.crown_lands_file_no
         ELSE NULL
       END AS id_pin_number,
-      sites.subdivisions.date_noted AS date_noted,
+      TO_CHAR(sites.site_subdivisions.date_noted, 'YYYY-MM-DD') AS date_noted,
       sites.subdivisions.legal_description AS land_description,
       sites.site_subdivisions.user_action AS user_action,
       sites.site_subdivisions.sr_action AS sr_action

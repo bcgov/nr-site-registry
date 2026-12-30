@@ -18,6 +18,20 @@ export const graphQLSiteDocumentsBySiteId = () => {
           title
           displayName
           organizationName
+          location
+          dprCode
+          roleDescription
+          documentParticipants {
+            docParticId
+            psnorgId
+            displayName
+            organizationName
+            location
+            dprCode
+            roleDescription
+            srAction
+            srValue
+          }
           bucketId
           objectId
           srAction

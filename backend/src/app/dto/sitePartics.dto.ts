@@ -44,6 +44,12 @@ export class SiteParticsDto extends ChangeAuditObjectTypeDTO {
   @IsString()
   displayName: string;
 
+  @Field({ nullable: true })
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  location?: string | null;
+
   @Field()
   @IsString()
   prCode: string;
@@ -85,6 +91,12 @@ export class SiteParticsInputDto extends ChangeAuditEntityDTO {
   @Field()
   @IsString()
   displayName: string;
+
+  @Field({ nullable: true })
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  location?: string | null;
 
   @Field()
   @IsString()

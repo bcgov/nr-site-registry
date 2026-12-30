@@ -425,6 +425,9 @@ describe('SiteService', () => {
     siteDocumentsRepo = module.get<Repository<SiteDocs>>(
       getRepositoryToken(SiteDocs),
     );
+    siteDocumentParticsRepo = module.get<Repository<SiteDocPartics>>(
+      getRepositoryToken(SiteDocPartics),
+    );
     siteAssociationsRepo = module.get<Repository<SiteAssocs>>(
       getRepositoryToken(SiteAssocs),
     );
@@ -1770,6 +1773,49 @@ describe('SiteService', () => {
       );
     });
 
+    it('preserves existing non-author dprCode when updating document participants', async () => {
+      jest
+        .spyOn(siteDocumentParticsRepo, 'findOneByOrFail')
+        .mockResolvedValueOnce({
+          id: '15163',
+          sdocId: '5124',
+          psnorgId: '4695',
+          dprCode: 'REV',
+          srAction: SRApprovalStatusEnum.PUBLIC,
+        } as any);
+
+      await siteService.processDocuments(
+        [
+          {
+            id: '5124',
+            title: 'AMOCO GUIDELINES',
+            apiAction: UserActionEnum.UPDATED,
+            srAction: SRApprovalStatusEnum.PUBLIC,
+            documentParticipants: [
+              {
+                docParticId: '15163',
+                psnorgId: '4695',
+                dprCode: 'REV',
+                srAction: SRApprovalStatusEnum.PUBLIC,
+              },
+            ],
+          },
+        ],
+        { givenName: 'Test User' },
+        entityManager,
+        '2453',
+      );
+
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteDocPartics,
+        { id: '15163' },
+        expect.objectContaining({
+          dprCode: 'REV',
+          psnorgId: '4695',
+        }),
+      );
+    });
+
     it('should delete documents when action is DELETED', async () => {
       const documents = [
         {
@@ -1892,6 +1938,32 @@ describe('SiteService', () => {
       });
       expect(entityManager.delete).toHaveBeenCalledWith(SiteParticRoles, {
         id: 'xxx-xxxx-xxx',
+      });
+    });
+
+    it('keeps parent SitePartics when deleting one role of a multi-role participant', async () => {
+      (entityManager.find as jest.Mock).mockResolvedValueOnce([
+        { id: 'remaining-role-id', spId: '1', prCode: 'POWNR' },
+      ]);
+
+      await siteService.processSiteParticipants(
+        [
+          {
+            apiAction: UserActionEnum.DELETED,
+            id: '1',
+            particRoleId: 'deleted-role-id',
+          },
+        ],
+        { givenName: 'Deleter User' },
+        entityManager,
+        '30451',
+      );
+
+      expect(entityManager.delete).toHaveBeenCalledWith(SiteParticRoles, {
+        id: 'deleted-role-id',
+      });
+      expect(entityManager.delete).not.toHaveBeenCalledWith(SitePartics, {
+        id: '1',
       });
     });
 

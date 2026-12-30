@@ -15,6 +15,7 @@ import { SRApprovalStatusEnum } from '../../common/srApprovalStatusEnum';
 import { UserActionEnum } from '../../common/userActionEnum';
 import { UserTypeEum } from '../../common/userType';
 import { SnapshotsService } from '../snapshot/snapshot.service';
+import { formatDateOnlyToIso } from '../../utils/date.util';
 
 @Injectable()
 export class AssociatedSiteService {
@@ -76,13 +77,9 @@ export class AssociatedSiteService {
 
       // Transform the fetched data into the desired format
       const transformedObjects = result?.map((assocs) => {
-        const effectiveDate = assocs?.effectiveDate;
-        const formattedEffectiveDate = effectiveDate
-          ? new Date(effectiveDate) instanceof Date &&
-            !isNaN(new Date(effectiveDate).getTime())
-            ? new Date(effectiveDate).toISOString() // Convert to ISO string if valid
-            : null // Set to null if it's not a valid date
-          : null; // Handle null or undefined effectiveDate
+        const formattedEffectiveDate = formatDateOnlyToIso(
+          assocs?.effectiveDate,
+        );
         return {
           id: assocs?.id,
           siteId: assocs?.siteId,

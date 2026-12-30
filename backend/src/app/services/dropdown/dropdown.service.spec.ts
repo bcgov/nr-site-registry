@@ -7,6 +7,7 @@ import { PeopleOrgs } from '../../entities/peopleOrgs.entity';
 import { EventClassCd } from '../../entities/eventClassCd.entity';
 import { EventTypeCd } from '../../entities/eventTypeCd.entity';
 import { EventParticRoleCd } from '../../entities/eventParticRoleCd.entity';
+import { DocParticRoleCd } from '../../entities/docParticRoleCd.entity';
 import { LoggerService } from '../../logger/logger.service';
 import { User } from '../../entities/user.entity';
 import { SiteRiskCd } from '../../entities/siteRiskCd.entity';
@@ -25,6 +26,7 @@ describe('DropdownService', () => {
   let eventClassCdRepository: Repository<EventClassCd>;
   let eventTypeCdRepository: Repository<EventTypeCd>;
   let eventParticRoleCdRepository: Repository<EventParticRoleCd>;
+  let docParticRoleCdRepository: Repository<DocParticRoleCd>;
   let sitesLogger: LoggerService;
   let userRepository: Repository<User>;
   let siteRiskCdRepository: Repository<SiteRiskCd>;
@@ -55,6 +57,10 @@ describe('DropdownService', () => {
         },
         {
           provide: getRepositoryToken(EventParticRoleCd),
+          useClass: Repository,
+        },
+        {
+          provide: getRepositoryToken(DocParticRoleCd),
           useClass: Repository,
         },
         {
@@ -96,6 +102,9 @@ describe('DropdownService', () => {
     );
     eventParticRoleCdRepository = module.get<Repository<EventParticRoleCd>>(
       getRepositoryToken(EventParticRoleCd),
+    );
+    docParticRoleCdRepository = module.get<Repository<DocParticRoleCd>>(
+      getRepositoryToken(DocParticRoleCd),
     );
     landUseCdRepository = module.get<Repository<LandUseCd>>(
       getRepositoryToken(LandUseCd),
@@ -201,6 +210,27 @@ describe('DropdownService', () => {
       await expect(service.getPeopleOrgsCd('', '')).rejects.toThrowError(
         'Failed to retrieve people orgs.',
       );
+    });
+  });
+
+  describe('getDocumentParticipantRoleCd', () => {
+    it('should return document participant role codes', async () => {
+      const expectedRoles = [
+        { code: 'ATH', description: 'AUTHOR' },
+        { code: 'REV', description: 'REVIEWER' },
+        { code: 'REC', description: 'RECIPIENT' },
+      ];
+      jest
+        .spyOn(docParticRoleCdRepository, 'find')
+        .mockResolvedValueOnce(expectedRoles as DocParticRoleCd[]);
+
+      const result = await service.getDocumentParticipantRoleCd();
+
+      expect(result).toEqual([
+        { key: 'ATH', value: 'AUTHOR' },
+        { key: 'REV', value: 'REVIEWER' },
+        { key: 'REC', value: 'RECIPIENT' },
+      ]);
     });
   });
 });

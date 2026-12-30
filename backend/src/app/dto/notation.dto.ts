@@ -131,12 +131,21 @@ export class NotationParticipantDto extends ChangeAuditObjectTypeDTO {
   @Field()
   eprCode: string;
 
+  @Field({ nullable: true })
+  roleDescription?: string | null;
+
   @Field()
   psnorgId: string;
 
   @Field()
   @IsString()
   displayName: string;
+
+  @Field({ nullable: true })
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  location?: string | null;
 
   @Field()
   whenCreated: Date;
@@ -156,12 +165,21 @@ export class NotationParticipantInputDTO extends ChangeAuditEntityDTO {
   @Field()
   eprCode: string;
 
+  @Field({ nullable: true })
+  roleDescription?: string | null;
+
   @Field()
   psnorgId: string;
 
   @Field()
   @IsString()
   displayName: string;
+
+  @Field({ nullable: true })
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  location?: string | null;
 
   @Field({ nullable: true })
   whenCreated: Date | null;

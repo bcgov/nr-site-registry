@@ -195,6 +195,42 @@ export class DropdownResolver {
   }
 
   @Roles({
+    roles: [
+      CustomRoles.External,
+      CustomRoles.Internal,
+      CustomRoles.SiteRegistrar,
+    ],
+    mode: RoleMatchingMode.ANY,
+  })
+  @Query(() => DropdownResponse, { name: 'getDocumentParticipantRoleCd' })
+  async getDocumentParticipantRoleCd() {
+    this.sitesLogger.log(
+      'DropdownResolver.getDocumentParticipantRoleCd() start',
+    );
+    const result = await this.dropdownService.getDocumentParticipantRoleCd();
+    if (result?.length > 0) {
+      this.sitesLogger.log(
+        'DropdownResolver.getDocumentParticipantRoleCd() RES:200 end',
+      );
+      return this.genericResponseProvider.createResponse(
+        'Document Participant Role fetched successfully',
+        HttpStatus.OK,
+        true,
+        result,
+      );
+    } else {
+      this.sitesLogger.log(
+        'DropdownResolver.getDocumentParticipantRoleCd() RES:404 end',
+      );
+      return this.genericResponseProvider.createResponse(
+        `Document Participant Role not found`,
+        HttpStatus.NOT_FOUND,
+        false,
+      );
+    }
+  }
+
+  @Roles({
     roles: [CustomRoles.Internal, CustomRoles.SiteRegistrar],
     mode: RoleMatchingMode.ANY,
   })

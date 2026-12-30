@@ -170,7 +170,7 @@ export class SnapshotsService {
           eventId: notationId,
           srAction: SRApprovalStatusEnum.PUBLIC,
         },
-        relations: ['psnorg'], // Load related 'psnorg' data to include displayName
+        relations: ['psnorg', 'psnorg.sisAddresses', 'eprCode2'],
       });
     } catch (error) {
       this.sitesLogger.log(
@@ -218,7 +218,12 @@ export class SnapshotsService {
       );
 
       return await this.siteParticipantsRepo.find({
-        relations: ['psnorg', 'siteParticRoles', 'siteParticRoles.prCode2'],
+        relations: [
+          'psnorg',
+          'psnorg.sisAddresses',
+          'siteParticRoles',
+          'siteParticRoles.prCode2',
+        ],
         join: {
           alias: 'siteParticipant',
           innerJoinAndSelect: {
@@ -252,7 +257,12 @@ export class SnapshotsService {
         'SnapshotsService.getNotatioParticipantsForSnapshotCreation() end',
       );
       return await this.siteDocumentsRepo.find({
-        relations: ['siteDocPartics', 'siteDocPartics.psnorg'],
+        relations: [
+          'siteDocPartics',
+          'siteDocPartics.psnorg',
+          'siteDocPartics.psnorg.sisAddresses',
+          'siteDocPartics.dprCode2',
+        ],
         join: {
           alias: 'siteDocument',
           innerJoinAndSelect: {
@@ -294,6 +304,7 @@ export class SnapshotsService {
       );
       return this.landHistoriesRepo.find({
         where: { siteId, srAction: SRApprovalStatusEnum.PUBLIC },
+        relations: ['landUse'],
       });
     } catch (error) {
       this.sitesLogger.log(

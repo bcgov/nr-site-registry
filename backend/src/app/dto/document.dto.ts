@@ -1,7 +1,6 @@
 import { Field, InputType, ObjectType } from '@nestjs/graphql';
 import { ResponseDto } from './response/response.dto';
-import { SiteDocs } from '../entities/siteDocs.entity';
-import { IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 import {
   ChangeAuditEntityDTO,
   ChangeAuditObjectTypeDTO,
@@ -14,36 +13,130 @@ export class DocumentResponse extends ResponseDto {
 }
 
 @ObjectType()
+export class DocumentParticipantDto extends ChangeAuditObjectTypeDTO {
+  @Field()
+  @IsString()
+  docParticId: string;
+
+  @Field()
+  @IsString()
+  psnorgId: string;
+
+  @Field()
+  @IsString()
+  displayName: string;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  location?: string | null;
+
+  @Field()
+  @IsString()
+  dprCode: string;
+
+  @Field()
+  @IsString()
+  roleDescription: string;
+}
+
+@InputType()
+export class DocumentParticipantInputDTO extends ChangeAuditEntityDTO {
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  docParticId?: string | null;
+
+  @Field()
+  @IsString()
+  psnorgId: string;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  displayName?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  location?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  dprCode?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  roleDescription?: string | null;
+}
+
+@ObjectType()
 export class DocumentDto extends ChangeAuditObjectTypeDTO {
   @Field()
   @IsString()
   id: string;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  docParticId: string;
+  docParticId: string | null;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  psnorgId: string;
+  psnorgId: string | null;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  displayName: string;
+  displayName: string | null;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  organizationName?: string;
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  location?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  dprCode?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  roleDescription?: string | null;
+
+  @Field(() => [DocumentParticipantDto], { nullable: true })
+  documentParticipants?: DocumentParticipantDto[] | null;
 
   @Field()
   @IsString()
   siteId: string;
 
-  @Field()
+  @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  submissionDate: string;
+  submissionDate: string | null;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
   documentDate?: string | null;
 
@@ -71,30 +164,55 @@ export class DocumentInputDTO extends ChangeAuditEntityDTO {
   id: string;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  docParticId: string;
-
-  @Field()
-  @IsString()
-  psnorgId: string;
+  docParticId?: string | null;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  displayName: string;
+  psnorgId?: string | null;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  organizationName?: string;
+  displayName?: string | null;
 
   @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  location?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  dprCode?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  roleDescription?: string | null;
+
+  @Field(() => [DocumentParticipantInputDTO], { nullable: true })
+  documentParticipants?: DocumentParticipantInputDTO[] | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
   @IsString()
   siteId?: string | null;
 
-  @Field()
+  @Field({ nullable: true })
+  @IsOptional()
   @IsString()
-  submissionDate: string;
+  submissionDate?: string | null;
 
   @Field({ nullable: true })
+  @IsOptional()
   @IsString()
   documentDate?: string | null;
 

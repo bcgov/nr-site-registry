@@ -56,9 +56,9 @@ export class ParcelDescriptionDto {
   @IsString()
   idPinNumber: string;
 
-  @Field()
+  @Field({ nullable: true })
   @IsDate()
-  dateNoted: Date;
+  dateNoted: Date | null;
 
   @Field()
   @IsString()

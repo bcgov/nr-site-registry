@@ -4,11 +4,15 @@ import { SiteDocs } from '../../entities/siteDocs.entity';
 import { IsNull, Repository } from 'typeorm';
 import { plainToInstance } from 'class-transformer';
 import { DocumentDto } from '../../dto/document.dto';
-import { UserActionEnum } from '../../common/userActionEnum';
 import { LoggerService } from '../../logger/logger.service';
 import { SRApprovalStatusEnum } from '../../common/srApprovalStatusEnum';
 import { SnapshotsService } from '../snapshot/snapshot.service';
 import { UserTypeEum } from '../../common/userType';
+import { formatDateOnlyToIso } from '../../utils/date.util';
+import {
+  formatParticipantLocation,
+  isDocumentAuthorRole,
+} from '../../utils/participant.util';
 
 @Injectable()
 export class DocumentService {
@@ -21,6 +25,9 @@ export class DocumentService {
 
   /**
    * Retrieves site documents by site ID and transforms the data into a specific format.
+   * Preserves all document-participant relationships and their roles independently,
+   * never misclassifying reviewers or recipients as authors.
+   *
    * @param siteId - The ID of the site to retrieve documents for.
    * @returns A promise that resolves to an array of DocumentDto objects.
    * @throws Error if there is an issue retrieving the data.
@@ -36,6 +43,12 @@ export class DocumentService {
         'DocumentService.getSiteDocumentsBySiteId() start',
       );
       let result: SiteDocs[] = [];
+      const relations = [
+        'siteDocPartics',
+        'siteDocPartics.psnorg',
+        'siteDocPartics.psnorg.sisAddresses',
+        'siteDocPartics.dprCode2',
+      ];
       if (user?.identity_provider === UserTypeEum.IDIR) {
         if (showPending) {
           result = await this.siteDocsRepository.find({
@@ -45,12 +58,12 @@ export class DocumentService {
               whoDeleted: IsNull(),
               whenDeleted: IsNull(),
             },
-            relations: ['siteDocPartics', 'siteDocPartics.psnorg'],
+            relations,
           });
         } else {
           result = await this.siteDocsRepository.find({
             where: { siteId, whoDeleted: IsNull(), whenDeleted: IsNull() },
-            relations: ['siteDocPartics', 'siteDocPartics.psnorg'],
+            relations,
           });
         }
       } else {
@@ -68,29 +81,57 @@ export class DocumentService {
           if (!snapshot) {
             return [];
           } else {
-            result = snapshot?.snapshotData?.documents;
+            result = snapshot?.snapshotData?.documents ?? [];
           }
         }
       }
 
-      // Process and format the documents
-      const response = result.flatMap((res) => {
-        const submissionDate = res?.submissionDate;
-        const formattedSubmissionDate = submissionDate
-          ? new Date(submissionDate) instanceof Date &&
-            !isNaN(new Date(submissionDate).getTime())
-            ? new Date(submissionDate).toISOString() // Convert to ISO string if valid
-            : null // Set to null if it's not a valid date
-          : null; // Handle null or undefined effectiveDate
-        const documentDate = res?.documentDate;
-        const formattedDocumentDate = submissionDate
-          ? new Date(documentDate) instanceof Date &&
-            !isNaN(new Date(documentDate).getTime())
-            ? new Date(documentDate).toISOString() // Convert to ISO string if valid
-            : null // Set to null if it's not a valid date
-          : null; // Handle null or undefined effectiveDate
-        // Base document structure
-        const document = {
+      const response = result.map((res) => {
+        const formattedSubmissionDate = formatDateOnlyToIso(
+          res?.submissionDate,
+        );
+        const formattedDocumentDate = formatDateOnlyToIso(res?.documentDate);
+
+        const activePartics = (res.siteDocPartics ?? []).filter(
+          (sdp) => !sdp.whoDeleted && !sdp.whenDeleted,
+        );
+
+        const documentParticipants = activePartics
+          .map((sdp) => {
+            const dprCode = sdp.dprCode?.trim() || '';
+            const roleDescription =
+              sdp.dprCode2?.description?.trim() || dprCode;
+            return {
+              docParticId: sdp.id,
+              psnorgId: sdp.psnorgId,
+              displayName: sdp.psnorg?.displayName?.trim() || '',
+              organizationName: sdp.psnorg?.organizationName?.trim() || '',
+              location: formatParticipantLocation(sdp.psnorg),
+              dprCode,
+              roleDescription,
+              srAction: sdp.srAction,
+              srValue: sdp.srAction === SRApprovalStatusEnum.PUBLIC,
+            };
+          })
+          .sort((a, b) => {
+            const rank = (code: string) => {
+              const normalized = code.toUpperCase();
+              if (normalized === 'ATH') return 0;
+              if (normalized === 'CATH') return 1;
+              return 2;
+            };
+            const rankDiff = rank(a.dprCode) - rank(b.dprCode);
+            if (rankDiff !== 0) {
+              return rankDiff;
+            }
+            return Number(a.docParticId ?? 0) - Number(b.docParticId ?? 0);
+          });
+
+        const primaryAuthor =
+          documentParticipants.find((p) => isDocumentAuthorRole(p.dprCode)) ??
+          null;
+
+        return {
           id: res.id,
           siteId: res.siteId,
           title: res.title,
@@ -101,35 +142,17 @@ export class DocumentService {
           objectId: res.objectId,
           whenCreated: res.whenCreated,
           whenUpdated: res.whenUpdated,
+          docParticId: primaryAuthor?.docParticId ?? null,
+          psnorgId: primaryAuthor?.psnorgId ?? '',
+          displayName: primaryAuthor?.displayName ?? '',
+          organizationName: primaryAuthor?.organizationName ?? '',
+          location: primaryAuthor?.location ?? '',
+          dprCode: primaryAuthor?.dprCode ?? null,
+          roleDescription: primaryAuthor?.roleDescription ?? null,
+          documentParticipants,
         };
-
-        // If there are associated siteDocPartics, map them
-        if (res.siteDocPartics?.length > 0) {
-          return res.siteDocPartics.map((sdp) => ({
-            ...document,
-            srAction:
-              res.srAction === SRApprovalStatusEnum.PUBLIC ||
-              sdp.srAction === SRApprovalStatusEnum.PUBLIC
-                ? true
-                : false,
-            docParticId: sdp.id,
-            psnorgId: sdp.psnorgId,
-            displayName: sdp.psnorg.displayName,
-            organizationName: sdp.psnorg.organizationName,
-          }));
-        }
-
-        // If no siteDocPartics, return a single document with default values
-        return [
-          {
-            ...document,
-            psnorgId: '',
-            displayName: '',
-          },
-        ];
       });
 
-      // Convert plain objects to DocumentDto instances
       this.sitesLogger.log('DocumentService.getSiteDocumentsBySiteId() end');
       this.sitesLogger.debug('DocumentService.getSiteDocumentsBySiteId() end');
       return plainToInstance(DocumentDto, response);
@@ -138,7 +161,6 @@ export class DocumentService {
         'Exception occured in DocumentService.getSiteDocumentsBySiteId() end',
         JSON.stringify(error),
       );
-      // Provide more context in the error message
       throw new HttpException(
         `Failed to retrieve site documents by site ID: ${siteId}`,
         HttpStatus.NOT_FOUND,

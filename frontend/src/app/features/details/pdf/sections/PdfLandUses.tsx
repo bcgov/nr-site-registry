@@ -1,6 +1,7 @@
 import React from 'react';
 import PdfSection from '../components/PdfSection';
 import PdfTable, { PdfTableColumn } from '../components/PdfTable';
+import { formatDate } from '../../../../helpers/utility';
 
 const columns: PdfTableColumn[] = [
   {
@@ -12,7 +13,7 @@ const columns: PdfTableColumn[] = [
   {
     label: 'Profile Date Received',
     width: '30%',
-    getValue: (lu) => lu.profileDateReceived,
+    getValue: (lu) => formatDate(lu.profileDateReceived ?? null),
   },
 ];
 

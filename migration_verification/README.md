@@ -43,3 +43,24 @@ The parcel check uses only the Postgres connection settings (`PG_USER`, `PG_HOST
 - `send_to_sr = 'Y'` and `sr_action` is not `public`
 - `send_to_sr = 'N'` and `sr_action` is `public`, null, or empty
 - any parcel `sr_action` is still null or empty
+
+### Roles, Values, Names, and Dates validation (SRS-1762)
+
+Validate lookup referential integrity, document authorship roles, participant names/locations, parcel Date Noted lineage, and land use coded values:
+
+```
+npx ts-node validateRolesValuesNamesDates.ts
+```
+
+Or restrict to the SRS-1762 example sites (`30451, 2453, 25994, 11093, 23655, 23665, 26546, 36, 14000, 9457, 26356, 9930`):
+
+```
+npx ts-node validateRolesValuesNamesDates.ts --story-sites
+```
+
+Or pass specific site IDs:
+
+```
+npx ts-node validateRolesValuesNamesDates.ts --site-ids 2453,36,14000,25994
+```
+

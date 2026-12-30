@@ -423,6 +423,10 @@ describe('NotationService', () => {
       expect(result[0].notationParticipant[0].eventParticId).toEqual(
         mockEvents[0].eventPartics[0].id,
       );
+      expect(result[0].notationParticipant[0].organizationName).toEqual(
+        'Organization A',
+      );
+      expect(result[0].notationParticipant[0].location).toEqual('Location A');
     });
 
     it('should throw an error when repository throws an error', async () => {

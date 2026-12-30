@@ -6,6 +6,7 @@ import { Repository } from 'typeorm';
 import { EventClassCd } from '../../entities/eventClassCd.entity';
 import { EventTypeCd } from '../../entities/eventTypeCd.entity';
 import { EventParticRoleCd } from '../../entities/eventParticRoleCd.entity';
+import { DocParticRoleCd } from '../../entities/docParticRoleCd.entity';
 import { LoggerService } from '../../logger/logger.service';
 import { User } from '../../entities/user.entity';
 import { DropdownDto } from '../../dto/dropdown.dto';
@@ -31,6 +32,9 @@ export class DropdownService {
 
     @InjectRepository(EventParticRoleCd)
     private eventParticRoleCdRepository: Repository<EventParticRoleCd>,
+
+    @InjectRepository(DocParticRoleCd)
+    private docParticRoleCdRepository: Repository<DocParticRoleCd>,
 
     @InjectRepository(User)
     private userRepository: Repository<User>,
@@ -274,6 +278,53 @@ export class DropdownService {
       );
       throw new HttpException(
         `Failed to retrieve notation participant role codes.`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+  }
+
+  /**
+   * Retrieves document participant role codes from the repository.
+   *
+   * @returns A promise that resolves to an array of objects with `key` and `value` properties.
+   * @throws Error if there is an issue retrieving the data.
+   */
+  async getDocumentParticipantRoleCd() {
+    this.sitesLogger.log(
+      'DropdownService.getDocumentParticipantRoleCd() start',
+    );
+    this.sitesLogger.debug(
+      'DropdownService.getDocumentParticipantRoleCd() start',
+    );
+    try {
+      const result = await this.docParticRoleCdRepository.find();
+      if (result?.length > 0) {
+        this.sitesLogger.log(
+          'DropdownService.getDocumentParticipantRoleCd() end',
+        );
+        this.sitesLogger.debug(
+          'DropdownService.getDocumentParticipantRoleCd() end',
+        );
+        return result.map((obj: DocParticRoleCd) => ({
+          key: obj.code,
+          value: obj.description,
+        }));
+      } else {
+        this.sitesLogger.log(
+          'DropdownService.getDocumentParticipantRoleCd() end',
+        );
+        this.sitesLogger.debug(
+          'DropdownService.getDocumentParticipantRoleCd() end',
+        );
+        return [];
+      }
+    } catch (error) {
+      this.sitesLogger.error(
+        'Exception occured in DropdownService.getDocumentParticipantRoleCd() end',
+        JSON.stringify(error),
+      );
+      throw new HttpException(
+        `Failed to retrieve document participant role codes.`,
         HttpStatus.NOT_FOUND,
       );
     }

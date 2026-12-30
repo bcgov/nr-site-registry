@@ -284,6 +284,49 @@ describe('ParcelDescriptionsService', () => {
           }),
         );
       });
+
+      it('preserves null date_noted as null and parses YYYY-MM-DD without timezone shift', async () => {
+        entityManager.query = jest
+          .fn()
+          .mockReturnValueOnce([{ count: 2 }])
+          .mockReturnValueOnce([
+            {
+              id: '10',
+              description_type: 'Parcel ID',
+              id_pin_number: '010311327',
+              date_noted: '2022-08-17',
+              land_description: 'LOT B',
+              user_action: '',
+              sr_action: 'public',
+            },
+            {
+              id: '11',
+              description_type: 'Parcel ID',
+              id_pin_number: '010311076',
+              date_noted: null,
+              land_description: 'LOT E',
+              user_action: '',
+              sr_action: 'public',
+            },
+          ]);
+
+        const response =
+          await parcelDescriptionsService.getParcelDescriptionsBySiteId(
+            siteId,
+            page,
+            pageSize,
+            searchParam,
+            sortBy,
+            sortByDir,
+            showPending,
+            user,
+          );
+
+        expect(response.data[0].dateNoted?.toISOString()).toBe(
+          '2022-08-17T00:00:00.000Z',
+        );
+        expect(response.data[1].dateNoted).toBeNull();
+      });
     });
 
     describe('when the user is an external user', () => {
@@ -1163,6 +1206,25 @@ describe('ParcelDescriptionsService', () => {
       );
       let whenupdated: Date = saveMock.mock.calls[0][0][0].whenUpdated;
       expect(whenupdated.getTime()).toBeGreaterThan(yesterday.getTime());
+    });
+
+    it('saves the updated site subdivision to the database without mutating shared subdivision dateNoted.', async () => {
+      const originalSubdivisionDate = new Date('2002-01-28T00:00:00.000Z');
+      databaseSubdivision.dateNoted = originalSubdivisionDate;
+      const newSiteDateNoted = new Date('2022-08-17T00:00:00.000Z');
+      inputParcelDescriptions[0].dateNoted = newSiteDateNoted;
+
+      await parcelDescriptionsService._updateParcelDescriptionsForSite(
+        siteId,
+        inputParcelDescriptions,
+        userInfo,
+        transactionalEntityManager,
+      );
+
+      expect(saveMock.mock.calls[0][0][0].dateNoted).toEqual(
+        originalSubdivisionDate,
+      );
+      expect(saveMock.mock.calls[1][0][0].dateNoted).toEqual(newSiteDateNoted);
     });
 
     it('saves the updated site subdivision to the database.', async () => {

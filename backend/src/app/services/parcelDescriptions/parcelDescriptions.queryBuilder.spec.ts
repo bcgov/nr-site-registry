@@ -55,6 +55,14 @@ describe('ParcelDescriptionsQueryBuilder', () => {
           expect.stringMatching(/.*parcel_descriptions\.date_noted*/),
         );
         expect(query).toEqual(
+          expect.stringMatching(
+            /.*TO_CHAR\(sites\.site_subdivisions\.date_noted, 'YYYY-MM-DD'\) AS date_noted.*/,
+          ),
+        );
+        expect(query).not.toEqual(
+          expect.stringMatching(/.*sites\.subdivisions\.date_noted.*/),
+        );
+        expect(query).toEqual(
           expect.stringMatching(/.*parcel_descriptions\.land_description*/),
         );
         expect(query).toEqual(

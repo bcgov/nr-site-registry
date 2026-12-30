@@ -1366,6 +1366,7 @@ describe('SnapshotService', () => {
       service.getLandHisotoriesForSnapshotCreation('1');
       expect(landHistoriesRepository.find).toHaveBeenCalledWith({
         where: { siteId: '1', srAction: SRApprovalStatusEnum.PUBLIC },
+        relations: ['landUse'],
       });
     });
 

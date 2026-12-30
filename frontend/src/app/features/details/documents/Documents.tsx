@@ -115,7 +115,7 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
         const response = await getAxiosInstance().post(GRAPHQL, {
           operationName: 'getPeopleOrgsCd',
           query: print(graphQLPeopleOrgsCd()),
-          variables: { searchParam, entityType: 'ORG' },
+          variables: { searchParam },
         });
 
         // Store result in cache if successful
@@ -157,14 +157,26 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
   // Update form data when notations change
   useEffect(() => {
     if (status === RequestStatus.success && siteDocuments) {
-      const uniquePsnOrgs: any = Array.from(
-        new Map(
-          siteDocuments.map((item: any) => [
+      const psnOrgEntries: [any, { key: any; value: any }][] = [];
+      siteDocuments.forEach((item: any) => {
+        if (item.psnorgId && item.displayName) {
+          psnOrgEntries.push([
             item.psnorgId,
             { key: item.psnorgId, value: item.displayName },
-          ]),
-        ).values(),
-      );
+          ]);
+        }
+        if (Array.isArray(item.documentParticipants)) {
+          item.documentParticipants.forEach((partic: any) => {
+            if (partic.psnorgId && partic.displayName) {
+              psnOrgEntries.push([
+                partic.psnorgId,
+                { key: partic.psnorgId, value: partic.displayName },
+              ]);
+            }
+          });
+        }
+      });
+      const uniquePsnOrgs: any = Array.from(new Map(psnOrgEntries).values());
       if (JSON.stringify(uniquePsnOrgs) !== JSON.stringify(options)) {
         // only update if different
         setOptions(uniquePsnOrgs);
@@ -646,7 +658,50 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
             ...document,
             [graphQLPropertyName]: isPsnorgId ? value.key : value,
             displayName: isPsnorgId ? value.value : document.displayName,
-            organizationName: isPsnorgId ? value?.metaData : '',
+            organizationName: isPsnorgId
+              ? (value?.metaData ?? '')
+              : document.organizationName,
+            ...(isPsnorgId
+              ? {
+                  dprCode: document.dprCode || 'ATH',
+                  roleDescription: document.roleDescription || 'AUTHOR',
+                  documentParticipants: Array.isArray(
+                    document.documentParticipants,
+                  )
+                    ? document.documentParticipants.some(
+                        (p: any) =>
+                          p.docParticId === document.docParticId ||
+                          p.dprCode === 'ATH',
+                      )
+                      ? document.documentParticipants.map((p: any) =>
+                          p.docParticId === document.docParticId ||
+                          (!document.docParticId && p.dprCode === 'ATH')
+                            ? {
+                                ...p,
+                                psnorgId: value.key,
+                                displayName: value.value,
+                                organizationName: value?.metaData ?? '',
+                                apiAction:
+                                  p.apiAction ?? UserActionEnum.updated,
+                              }
+                            : p,
+                        )
+                      : [
+                          {
+                            docParticId: document.docParticId ?? v4(),
+                            psnorgId: value.key,
+                            displayName: value.value,
+                            organizationName: value?.metaData ?? '',
+                            dprCode: 'ATH',
+                            roleDescription: 'AUTHOR',
+                            apiAction: UserActionEnum.added,
+                            srAction: SRApprovalStatusEnum.Pending,
+                          },
+                          ...document.documentParticipants,
+                        ]
+                    : undefined,
+                }
+              : {}),
             apiAction: document?.apiAction ?? UserActionEnum.updated,
             srAction: SRApprovalStatusEnum.Pending,
           };
@@ -834,7 +889,10 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
       >
         {formData &&
           formData.map((document, index) => (
-            <div key={index} data-testid={`document-row-${index}`}>
+            <div
+              key={document.id ?? index}
+              data-testid={`document-row-${index}`}
+            >
               {viewMode === SiteDetailsMode.SRMode &&
                 userType === UserType.Internal && (
                   <CheckBoxInput

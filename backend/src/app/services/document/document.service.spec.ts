@@ -16,6 +16,50 @@ describe('DocumentService', () => {
   let siteDocsRepository: Repository<SiteDocs>;
   let sitesLogger: LoggerService;
 
+  const buildPeopleOrg = (overrides: Partial<PeopleOrgs> = {}): PeopleOrgs => ({
+    id: 'org1',
+    organizationName: 'Organization 1',
+    displayName: 'Participant 1',
+    entityType: 'ORG',
+    location: null,
+    bcerCode: 'bcerCode',
+    contactName: 'contactName',
+    mailUserid: 'mailUserid',
+    lastName: null,
+    firstName: null,
+    middleName: null,
+    whoCreated: 'whoCreated',
+    whoUpdated: null,
+    whenCreated: new Date(),
+    whenUpdated: null,
+    endDate: null,
+    eventPartics: [],
+    mailouts: [],
+    bcerCode2: null,
+    sisAddresses: [
+      {
+        id: '10',
+        psnorgId: 'org1',
+        effectiveDate: new Date('2020-01-01T00:00:00.000Z'),
+        terminationDate: null,
+        addrType: 'MAILING',
+        addrLine_1: '100 MAIN ST',
+        addrLine_2: null,
+        addrLine_3: null,
+        addrLine_4: null,
+        city: 'VANCOUVER',
+        provState: 'BC',
+        country: 'CA',
+        postalCode: 'V6B 1A1',
+      } as any,
+    ],
+    siteCrownLandContaminateds: [],
+    siteDocPartics: [],
+    sitePartics: [],
+    siteStaffs: [],
+    ...overrides,
+  });
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -42,75 +86,77 @@ describe('DocumentService', () => {
   });
 
   describe('getSiteDocumentsBySiteId', () => {
-    it('should return transformed documents when siteId exists', async () => {
+    it('should return transformed documents with author and participant roles intact', async () => {
       const siteId = 'site1';
-      const mockPeopleOrgs: PeopleOrgs[] = [
-        {
-          id: 'org1',
-          organizationName: 'Organization 1', // Adding organizationName
-          displayName: 'Participant 1',
-          entityType: 'entityType',
-          location: 'location',
-          bcerCode: 'bcerCode',
-          contactName: 'contactName',
-          mailUserid: 'mailUserid',
-          lastName: 'lastName',
-          firstName: 'firstName',
-          middleName: 'middleName',
-          whoCreated: 'whoCreated',
-          whoUpdated: null,
-          whenCreated: new Date(),
-          whenUpdated: null,
-          endDate: null, // Adjust as per your entity definition
-          eventPartics: [], // Populate if needed
-          mailouts: [], // Populate if needed
-          bcerCode2: null, // Assuming BceRegionCd relationship is not included here
-          sisAddresses: [], // Populate if needed
-          siteCrownLandContaminateds: [], // Populate if needed
-          siteDocPartics: [], // Populate if needed
-          sitePartics: [], // Populate if needed
-          siteStaffs: [], // Populate if needed
-        },
-      ];
+      const authorOrg = buildPeopleOrg({
+        id: '5342',
+        displayName: 'AMOCO CANADA PETROLEUM COMPANY LTD. (CALGARY, ALBERTA)',
+        organizationName: 'AMOCO CANADA PETROLEUM COMPANY LTD.',
+      });
+      const reviewerOrg = buildPeopleOrg({
+        id: '4695',
+        displayName: 'JOHNSON, DAVE',
+        organizationName: null,
+        entityType: 'EMP',
+      });
       const mockSiteDocs: SiteDocs[] = [
         {
-          id: '1',
-          siteId: 'site1',
-          title: 'Document 1',
+          id: '5124',
+          siteId: '2453',
+          title: 'AMOCO GUIDELINES',
           note: '',
-          submissionDate: new Date(),
-          documentDate: new Date(),
+          submissionDate: new Date('1991-03-28T00:00:00.000Z'),
+          documentDate: new Date('1991-03-01T00:00:00.000Z'),
           whoCreated: 'whoCreated',
           whoUpdated: null,
           whenCreated: new Date(),
           whenUpdated: null,
-          rwmFlag: 1,
+          rwmFlag: 50,
           rwmNoteFlag: null,
-          userAction: 'pending',
-          srAction: 'pending',
+          userAction: '',
+          srAction: 'public',
           bucketId: '1',
           objectId: '1',
-          whenDeleted: new Date(),
-          whoDeleted: 'User',
+          whenDeleted: null,
+          whoDeleted: null,
           siteDocPartics: [
             {
-              id: '1',
-              sdocId: '1',
-              spId: 'sp1',
-              psnorgId: 'org1',
+              id: '15163',
+              sdocId: '5124',
+              spId: 'sp2',
+              psnorgId: '4695',
               whoCreated: 'whoCreated',
               whoUpdated: null,
               whenCreated: new Date(),
               whenUpdated: null,
-              rwmFlag: 1,
-              dprCode: 'dpr1',
-              dprCode2: null, // Assuming this relationship is already defined elsewhere
-              psnorg: mockPeopleOrgs[0], // Assigning PeopleOrgs entity
-              sdoc: null, // Assigning SiteDocs entity
-              userAction: 'pending',
-              srAction: 'pending',
-              whenDeleted: new Date(),
-              whoDeleted: 'User',
+              rwmFlag: 50,
+              dprCode: 'REV',
+              dprCode2: { code: 'REV', description: 'REVIEWER' } as any,
+              psnorg: reviewerOrg,
+              sdoc: null,
+              userAction: '',
+              srAction: 'public',
+              whenDeleted: null,
+              whoDeleted: null,
+            },
+            {
+              id: '15162',
+              sdocId: '5124',
+              spId: 'sp1',
+              psnorgId: '5342',
+              whoCreated: 'whoCreated',
+              whoUpdated: null,
+              whenCreated: new Date(),
+              whenUpdated: null,
+              rwmFlag: 50,
+              dprCode: 'ATH',
+              dprCode2: { code: 'ATH', description: 'AUTHOR' } as any,
+              psnorg: authorOrg,
+              sdoc: null,
+              userAction: '',
+              srAction: 'public',
+              whenDeleted: null,
+              whoDeleted: null,
             },
           ],
           site: sampleSites[0],
@@ -128,17 +174,100 @@ describe('DocumentService', () => {
         user,
       );
 
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBeTruthy();
-      expect(result.length).toBe(1);
-      expect(result[0].id).toEqual(mockSiteDocs[0].id);
-      expect(result[0].siteId).toEqual(mockSiteDocs[0].siteId);
-      expect(result[0].psnorgId).toEqual(
-        mockSiteDocs[0].siteDocPartics[0].psnorgId,
-      );
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toEqual('5124');
+      expect(result[0].psnorgId).toEqual('5342');
       expect(result[0].displayName).toEqual(
-        mockSiteDocs[0].siteDocPartics[0].psnorg.displayName,
+        'AMOCO CANADA PETROLEUM COMPANY LTD. (CALGARY, ALBERTA)',
       );
+      expect(result[0].dprCode).toEqual('ATH');
+      expect(result[0].roleDescription).toEqual('AUTHOR');
+      expect(result[0].documentParticipants).toHaveLength(2);
+      expect(result[0].documentParticipants[0]).toMatchObject({
+        docParticId: '15162',
+        dprCode: 'ATH',
+        roleDescription: 'AUTHOR',
+        displayName: 'AMOCO CANADA PETROLEUM COMPANY LTD. (CALGARY, ALBERTA)',
+        location: '100 MAIN ST, VANCOUVER, BC V6B 1A1',
+      });
+      expect(result[0].documentParticipants[1]).toMatchObject({
+        docParticId: '15163',
+        dprCode: 'REV',
+        roleDescription: 'REVIEWER',
+        displayName: 'JOHNSON, DAVE',
+      });
+    });
+
+    it('does not classify reviewers or recipients as authors when a document has no author', async () => {
+      const recipientOrg = buildPeopleOrg({
+        id: '23272',
+        displayName: 'MINISTRY OF TRANSPORTATION',
+        organizationName: 'MINISTRY OF TRANSPORTATION',
+      });
+      const mockSiteDocs: SiteDocs[] = [
+        {
+          id: '44993',
+          siteId: '14000',
+          title: 'ANNUAL REPORT',
+          note: '',
+          submissionDate: null,
+          documentDate: new Date('2023-04-03T00:00:00.000Z'),
+          whoCreated: 'whoCreated',
+          whoUpdated: null,
+          whenCreated: new Date(),
+          whenUpdated: null,
+          rwmFlag: 50,
+          rwmNoteFlag: null,
+          userAction: '',
+          srAction: 'public',
+          bucketId: null,
+          objectId: null,
+          whenDeleted: null,
+          whoDeleted: null,
+          siteDocPartics: [
+            {
+              id: '71916',
+              sdocId: '44993',
+              spId: 'sp1',
+              psnorgId: '23272',
+              whoCreated: 'whoCreated',
+              whoUpdated: null,
+              whenCreated: new Date(),
+              whenUpdated: null,
+              rwmFlag: 50,
+              dprCode: 'REC',
+              dprCode2: { code: 'REC', description: 'RECIPIENT' } as any,
+              psnorg: recipientOrg,
+              sdoc: null,
+              userAction: '',
+              srAction: 'public',
+              whenDeleted: null,
+              whoDeleted: null,
+            },
+          ],
+          site: sampleSites[0],
+        },
+      ];
+      jest
+        .spyOn(siteDocsRepository, 'find')
+        .mockResolvedValueOnce(mockSiteDocs);
+
+      const result = await service.getSiteDocumentsBySiteId('14000', false, {
+        identity_provider: UserTypeEum.IDIR,
+      });
+
+      expect(result).toHaveLength(1);
+      expect(result[0].displayName).toBe('');
+      expect(result[0].psnorgId).toBe('');
+      expect(result[0].dprCode).toBeNull();
+      expect(result[0].submissionDate).toBeNull();
+      expect(result[0].documentDate).toBe('2023-04-03T00:00:00.000Z');
+      expect(result[0].documentParticipants).toHaveLength(1);
+      expect(result[0].documentParticipants[0]).toMatchObject({
+        dprCode: 'REC',
+        roleDescription: 'RECIPIENT',
+        displayName: 'MINISTRY OF TRANSPORTATION',
+      });
     });
 
     it('should return empty array when siteId does not exist', async () => {
@@ -171,98 +300,5 @@ describe('DocumentService', () => {
         service.getSiteDocumentsBySiteId(siteId, false, user),
       ).rejects.toThrow(mockError);
     });
-  });
-
-  it('should transform and validate document data correctly', async () => {
-    const siteId = 'site1';
-    const mockPeopleOrgs: PeopleOrgs[] = [
-      {
-        id: 'org1',
-        organizationName: 'Organization 1', // Adding organizationName
-        displayName: 'Participant 1',
-        entityType: 'entityType',
-        location: 'location',
-        bcerCode: 'bcerCode',
-        contactName: 'contactName',
-        mailUserid: 'mailUserid',
-        lastName: 'lastName',
-        firstName: 'firstName',
-        middleName: 'middleName',
-        whoCreated: 'whoCreated',
-        whoUpdated: null,
-        whenCreated: new Date(),
-        whenUpdated: null,
-        endDate: null, // Adjust as per your entity definition
-        eventPartics: [], // Populate if needed
-        mailouts: [], // Populate if needed
-        bcerCode2: null, // Assuming BceRegionCd relationship is not included here
-        sisAddresses: [], // Populate if needed
-        siteCrownLandContaminateds: [], // Populate if needed
-        siteDocPartics: [], // Populate if needed
-        sitePartics: [], // Populate if needed
-        siteStaffs: [], // Populate if needed
-      },
-    ];
-    const mockSiteDocs: SiteDocs[] = [
-      {
-        id: '1',
-        siteId: 'site1',
-        title: 'Document 1',
-        note: '',
-        submissionDate: new Date(),
-        documentDate: new Date(),
-        whoCreated: 'whoCreated',
-        whoUpdated: null,
-        whenCreated: new Date(),
-        whenUpdated: null,
-        rwmFlag: 1,
-        rwmNoteFlag: null,
-        userAction: 'pending',
-        srAction: 'pending',
-        bucketId: '1',
-        objectId: '1',
-        whenDeleted: new Date(),
-        whoDeleted: 'User',
-        siteDocPartics: [
-          {
-            id: '1',
-            sdocId: '1',
-            spId: 'sp1',
-            psnorgId: 'org1',
-            whoCreated: 'whoCreated',
-            whoUpdated: null,
-            whenCreated: new Date(),
-            whenUpdated: null,
-            rwmFlag: 1,
-            dprCode: 'dpr1',
-            dprCode2: null, // Assuming this relationship is already defined elsewhere
-            psnorg: mockPeopleOrgs[0], // Assigning PeopleOrgs entity
-            sdoc: null, // Assigning SiteDocs entity
-            srAction: 'pending',
-            userAction: 'pending',
-            whenDeleted: new Date(),
-            whoDeleted: 'User',
-          },
-        ],
-        site: sampleSites[0],
-      },
-    ];
-    jest.spyOn(siteDocsRepository, 'find').mockResolvedValueOnce(mockSiteDocs);
-    const user = {
-      identity_provider: UserTypeEum.IDIR,
-    };
-    const result = await service.getSiteDocumentsBySiteId(siteId, false, user);
-
-    expect(result).toBeDefined();
-    expect(Array.isArray(result)).toBeTruthy();
-    expect(result.length).toBe(1);
-
-    // Validate individual fields
-    expect(result[0].id).toEqual(mockSiteDocs[0].id);
-    expect(result[0].siteId).toEqual(mockSiteDocs[0].siteId);
-    expect(result[0].psnorgId).toEqual(
-      mockSiteDocs[0].siteDocPartics[0].psnorgId,
-    );
-    // expect(result[0].displayName).toEqual(mockSiteDocs[0].siteDocPartics[0].displayName);
   });
 });

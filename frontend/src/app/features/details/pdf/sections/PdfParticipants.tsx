@@ -9,7 +9,12 @@ interface PdfParticipantsProps {
 }
 
 const getColumns = (participantRoleData: any[]): PdfTableColumn[] => [
-  { label: 'Name', width: '22%', getValue: (p) => p.displayName },
+  { label: 'Name', width: '20%', getValue: (p) => p.displayName },
+  {
+    label: 'Location',
+    width: '20%',
+    getValue: (p) => p.location || '—',
+  },
   {
     label: 'Role',
     width: '18%',
@@ -22,15 +27,15 @@ const getColumns = (participantRoleData: any[]): PdfTableColumn[] => [
   },
   {
     label: 'Start Date',
-    width: '18%',
+    width: '12%',
     getValue: (p) => formatDate(p.effectiveDate ?? null),
   },
   {
     label: 'End Date',
-    width: '18%',
+    width: '12%',
     getValue: (p) => formatDate(p.endDate ?? null),
   },
-  { label: 'Note', width: '24%', getValue: (p) => p.note },
+  { label: 'Note', width: '18%', getValue: (p) => p.note },
 ];
 
 const PdfParticipants: React.FC<PdfParticipantsProps> = ({
@@ -45,7 +50,7 @@ const PdfParticipants: React.FC<PdfParticipantsProps> = ({
     <PdfTable
       columns={getColumns(participantRoleData)}
       rows={participants}
-      rowKey={(p) => p.id}
+      rowKey={(p) => p.particRoleId ?? p.id}
     />
   </PdfSection>
 );

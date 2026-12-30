@@ -74,17 +74,23 @@ jobs:
             build_context: frontend
     timeout-minutes: 10
     steps:
-      - uses: bcgov-nr/action-builder-ghcr@v2.2.0
+      - uses: bcgov/action-builder-ghcr@v4.4.1
         with:
           package: ${{ matrix.package }}
           # Use input tag if provided, otherwise fallback to branch name (feat-ocp-prod -> feat-ocp-prod)
           # tag: ${{ github.event.inputs.tag != '' && github.event.inputs.tag || github.ref_name }}
           # tag: prod
-          tag: ${{ github.event.inputs.tag != '' && github.event.inputs.tag || 'prod' }}
+          tags: ${{ github.event.inputs.tag != '' && github.event.inputs.tag || 'prod' }}
           tag_fallback: latest
           triggers: ('${{ matrix.package }}/')
           build_file: ${{ matrix.build_file }}
           build_context: ${{ matrix.build_context }}
+          # v4 tags exactly as v2 did: no extra sha/branch/latest tags from docker/metadata-action.
+          metadata_tags: "false"
+          # GitHub Packages token for the frontend's npm ci, as a BuildKit secret mount
+          # (ADR 0001 in bcgov/nr-unified-platform). Other images ignore it.
+          secrets: |
+            node_auth_token=${{ secrets.GITHUB_TOKEN }}
   ## Prod deploy (manual trigger only)
 
   deploy_db_prod:

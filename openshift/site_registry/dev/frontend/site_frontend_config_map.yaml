@@ -17,6 +17,9 @@ data:
   REACT_APP_AUTH_LOAD_USER_INFO: 'true'
   REACT_APP_AUTH_REVOKE_TOKENS_ON_SIGNOUT: 'true'
   REACT_APP_COMS_API: 'https://epd-coms-dev.apps.silver.devops.gov.bc.ca/api/v1/'
+  REACT_APP_PLATFORM_NAV: 'false'
+  REACT_APP_CATS_URL: 'https://nr-epd-digital-services-dev-frontend.apps.silver.devops.gov.bc.ca'
+  REACT_APP_CATS_INTERNAL_USER_ROLE: 'site-internal-user'
   config.js: "// runtime-config.js vars\n  window[\"_env_\"] =  {\n
     \"REACT_APP_BACKEND_API\": \"https://nr-site-registry-dev-backend.apps.silver.devops.gov.bc.ca\",\n
     \"REACT_APP_AUTH_AUTHORITY\": \"https://epd-keycloak-dev.apps.silver.devops.gov.bc.ca/auth/realms/forms-flow-ai/\",\n
@@ -27,5 +30,8 @@ data:
     \"REACT_APP_AUTH_SCOPE\": \"openid profile\",\n
     \"REACT_APP_AUTH_FILTER_PROTOCOL_CLAIMS\": \"true\",\n
     \"REACT_APP_AUTH_LOAD_USER_INFO\": \"true\",\n
-    \"REACT_APP_COMS_API\": \"https://epd-coms-dev.apps.silver.devops.gov.bc.ca/api/v1/\"\n
+    \"REACT_APP_COMS_API\": \"https://epd-coms-dev.apps.silver.devops.gov.bc.ca/api/v1/\",\n
+    \"REACT_APP_PLATFORM_NAV\": \"false\",\n
+    \"REACT_APP_CATS_URL\": \"https://nr-epd-digital-services-dev-frontend.apps.silver.devops.gov.bc.ca\",\n
+    \"REACT_APP_CATS_INTERNAL_USER_ROLE\": \"site-internal-user\"\n
     }"

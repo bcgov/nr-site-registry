@@ -14,8 +14,7 @@ import {
  * `window._env_` (OpenShift `config.js`), as elsewhere in SITE.
  */
 const readEnv = (key: string): string | undefined => {
-  const value =
-    process.env[key] || ((window as any)._env_ && (window as any)._env_[key]);
+  const value = process.env[key] || (window as any)._env_?.[key];
   return typeof value === 'string' ? value.trim() : undefined;
 };
 
@@ -26,8 +25,12 @@ const readEnv = (key: string): string | undefined => {
 export const isPlatformNavEnabled = (): boolean =>
   readEnv('REACT_APP_PLATFORM_NAV')?.toLowerCase() === 'true';
 
-/** Drops trailing slashes, so paths can be appended. */
-const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, '');
+/** Drops trailing slashes, so paths can be appended. A loop, not a regex: no backtracking. */
+const withoutTrailingSlash = (url: string) => {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end -= 1;
+  return url.slice(0, end);
+};
 
 const DASHBOARD_LINK: NavItem = {
   id: 'dashboard',

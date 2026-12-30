@@ -17,8 +17,7 @@ const renderLink: RenderLink = (item, { href: _href, ...props }) => (
 );
 
 const logoutRedirectUri = (): string | undefined =>
-  ((window as any)._env_ &&
-    (window as any)._env_.REACT_APP_AUTH_LOGOUT_REDIRECT_URI) ||
+  (window as any)._env_?.REACT_APP_AUTH_LOGOUT_REDIRECT_URI ||
   process.env.REACT_APP_AUTH_LOGOUT_REDIRECT_URI;
 
 interface SitePlatformLayoutProps {
@@ -28,8 +27,8 @@ interface SitePlatformLayoutProps {
 
 /**
  * SITE page frame with the shared platform navigation (SRS-1828): top bar, the SRS apps with
- * their links, the account menu, the program rail, and the page in `<main>`. Replaces the SITE header and side
- * bar for staff while `REACT_APP_PLATFORM_NAV` is on.
+ * their links, the account menu, the program rail, and the page in `<main>`. Replaces the SITE
+ * header and side bar for staff while `REACT_APP_PLATFORM_NAV` is on.
  */
 const SitePlatformLayout = ({ nav, children }: SitePlatformLayoutProps) => {
   const auth = useAuth();
@@ -39,13 +38,15 @@ const SitePlatformLayout = ({ nav, children }: SitePlatformLayoutProps) => {
     .filter(Boolean)
     .join(' ');
 
-  // The same logout as the SITE account menu (UserAccount).
+  // The same logout as the SITE account menu (UserAccount). It finishes even if the local
+  // user cannot be removed: the redirect still ends the Keycloak session.
+  const finishSignOut = () => {
+    localStorage.removeItem('siteFilterPills');
+    const redirect = logoutRedirectUri();
+    if (redirect) window.location.href = redirect;
+  };
   const signOut = () => {
-    auth.removeUser().then(() => {
-      localStorage.removeItem('siteFilterPills');
-      const redirect = logoutRedirectUri();
-      if (redirect) window.location.href = redirect;
-    });
+    auth.removeUser().then(finishSignOut, finishSignOut);
   };
 
   return (

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { useAuth } from 'react-oidc-context';
@@ -187,5 +193,18 @@ describe('platform navigation (SRS-1828)', () => {
     );
     fireEvent.click(screen.getAllByRole('button', { name: 'Log out' })[0]);
     expect(removeUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes logging out when the local user cannot be removed', async () => {
+    localStorage.setItem('siteFilterPills', '[]');
+    removeUser.mockRejectedValue(new Error('storage unavailable'));
+    renderApp();
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Account: Jane Doe' })[0],
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Log out' })[0]);
+    await waitFor(() =>
+      expect(localStorage.getItem('siteFilterPills')).toBeNull(),
+    );
   });
 });

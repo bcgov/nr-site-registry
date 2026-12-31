@@ -5,6 +5,13 @@
   "author": {
     "name": "Team ADA"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "^10",
+      "onFail": "error"
+    }
+  },
   "dependencies": {
     "@apollo/client": "^3.7.0",
     "@bcgov/bc-sans": "^2.1.0",

@@ -9,6 +9,8 @@ import { UserActionEnum } from '../../common/userActionEnum';
 import { SRApprovalStatusEnum } from '../../common/srApprovalStatusEnum';
 import { SnapshotsService } from '../snapshot/snapshot.service';
 import { UserTypeEum } from '../../common/userType';
+import { formatDateOnlyToIso } from '../../utils/date.util';
+import { formatParticipantLocation } from '../../utils/participant.util';
 
 @Injectable()
 export class ParticipantService {
@@ -41,17 +43,23 @@ export class ParticipantService {
 
       // Fetch site participants based on the given siteId
       let result = [];
+      const relations = [
+        'psnorg',
+        'psnorg.sisAddresses',
+        'siteParticRoles',
+        'siteParticRoles.prCode2',
+      ];
       if (user?.identity_provider === UserTypeEum.IDIR) {
         if (showPending) {
           result = await this.siteParticsRepository.find({
             where: { siteId, srAction: SRApprovalStatusEnum.PENDING },
-            relations: ['psnorg', 'siteParticRoles', 'siteParticRoles.prCode2'],
+            relations,
             order: { whenUpdated: 'DESC' },
           });
         } else {
           result = await this.siteParticsRepository.find({
             where: { siteId },
-            relations: ['psnorg', 'siteParticRoles', 'siteParticRoles.prCode2'],
+            relations,
             order: { whenUpdated: 'DESC' },
           });
         }
@@ -80,25 +88,27 @@ export class ParticipantService {
       } else {
         // Transform the fetched site participants into the desired format
         const transformedObjects = result?.flatMap((item) =>
-          item.siteParticRoles.map((role) => ({
-            particRoleId: role.id,
-            id: item.id,
-            siteId: item.siteId,
-            psnorgId: item.psnorgId,
-            effectiveDate:
-              item.effectiveDate && new Date(item.effectiveDate).toISOString(),
-            endDate: item.endDate ? new Date(item.endDate).toISOString() : null,
-            note: item.note?.trim() || '', // Ensure note is trimmed and defaults to an empty string if null
-            displayName: item.psnorg?.displayName?.trim() || '', // Safely access displayName with default value
-            prCode: role.prCode.trim(),
-            description: role.prCode2?.description?.trim() || '', // Safely access description with default value
-            srValue:
-              item.srAction === SRApprovalStatusEnum.PUBLIC ||
-              role.srAction === SRApprovalStatusEnum.PUBLIC
-                ? true
-                : false,
-            srAction: role.srAction,
-          })),
+          item.siteParticRoles.map((role) => {
+            const prCode = role.prCode?.trim() || '';
+            return {
+              particRoleId: role.id,
+              id: item.id,
+              siteId: item.siteId,
+              psnorgId: item.psnorgId,
+              effectiveDate: formatDateOnlyToIso(item.effectiveDate),
+              endDate: formatDateOnlyToIso(item.endDate),
+              note: item.note?.trim() || '', // Ensure note is trimmed and defaults to an empty string if null
+              displayName: item.psnorg?.displayName?.trim() || '', // Safely access displayName with default value
+              organizationName: item.psnorg?.organizationName?.trim() || '',
+              location: formatParticipantLocation(item.psnorg),
+              prCode,
+              description: role.prCode2?.description?.trim() || prCode, // Preserve unknown role codes without silently blanking or remapping
+              srValue:
+                item.srAction === SRApprovalStatusEnum.PUBLIC &&
+                role.srAction === SRApprovalStatusEnum.PUBLIC,
+              srAction: role.srAction,
+            };
+          }),
         );
 
         // Convert the transformed objects into DTOs

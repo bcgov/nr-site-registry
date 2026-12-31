@@ -10,6 +10,8 @@ import { EventPartics } from '../../entities/eventPartics.entity';
 import { LoggerService } from '../../logger/logger.service';
 import { SnapshotsService } from '../snapshot/snapshot.service';
 import { UserTypeEum } from '../../common/userType';
+import { formatDateOnlyToIso } from '../../utils/date.util';
+import { formatParticipantLocation } from '../../utils/participant.util';
 
 @Injectable()
 export class NotationService {
@@ -66,7 +68,7 @@ export class NotationService {
           // Fetch event participants related to the retrieved events
           eventPartics = await this.notationParticRepository.find({
             where: { eventId: In(eventIds) },
-            relations: ['psnorg'], // Load related 'psnorg' data to include displayName
+            relations: ['psnorg', 'psnorg.sisAddresses', 'eprCode2'],
           });
         }
       } else {
@@ -118,17 +120,12 @@ export class NotationService {
             id: event.id,
             siteId: event.siteId,
             psnorgId: event.psnorgId,
-            eventDate:
-              event.eventDate && new Date(event.eventDate).toISOString(),
-            completionDate:
-              event.completionDate &&
-              new Date(event.completionDate).toISOString(),
-            requirementDueDate:
-              event.requirementDueDate &&
-              new Date(event.requirementDueDate).toISOString(),
-            requirementReceivedDate:
-              event.requirementReceivedDate &&
-              new Date(event.requirementReceivedDate).toISOString(),
+            eventDate: formatDateOnlyToIso(event.eventDate),
+            completionDate: formatDateOnlyToIso(event.completionDate),
+            requirementDueDate: formatDateOnlyToIso(event.requirementDueDate),
+            requirementReceivedDate: formatDateOnlyToIso(
+              event.requirementReceivedDate,
+            ),
             requiredAction: event?.requiredAction?.trim(),
             note: event?.note?.trim(),
             etypCode: event?.etypCode,
@@ -143,9 +140,15 @@ export class NotationService {
               eventParticId: partic?.id,
               eventId: partic?.eventId,
               spId: partic?.spId,
-              eprCode: partic?.eprCode,
+              eprCode: partic?.eprCode?.trim() || '',
+              roleDescription:
+                partic?.eprCode2?.description?.trim() ||
+                partic?.eprCode?.trim() ||
+                '',
               psnorgId: partic?.psnorgId,
-              displayName: partic?.psnorg?.displayName,
+              displayName: partic?.psnorg?.displayName?.trim() || '',
+              organizationName: partic?.psnorg?.organizationName?.trim() || '',
+              location: formatParticipantLocation(partic?.psnorg),
               userAction: partic?.userAction ?? UserActionEnum.DEFAULT,
               srValue: partic?.srAction === SRApprovalStatusEnum.PUBLIC,
               srAction: partic?.srAction,

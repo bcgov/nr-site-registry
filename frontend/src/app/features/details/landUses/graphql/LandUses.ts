@@ -22,6 +22,8 @@ export const getLandHistoriesForSiteQuery = gql`
         siteId
         lutCode
         note
+        siteProfile
+        profileDateReceived
         whenCreated
         srAction
         srValue

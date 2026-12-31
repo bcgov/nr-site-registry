@@ -64,6 +64,55 @@ import { getObject } from './DocumentEndpoints';
 import { Alert } from 'react-bootstrap';
 import { useCreateBucketMutation } from '../../../../graphql/generated';
 
+const isAuthorParticipant = (participant: any, document: any) =>
+  participant.docParticId === document.docParticId ||
+  (!document.docParticId && participant.dprCode === 'ATH');
+
+const updateAuthorParticipant = (participant: any, value: any) => ({
+  ...participant,
+  psnorgId: value.key,
+  displayName: value.value,
+  organizationName: value?.metaData ?? '',
+  apiAction: participant.apiAction ?? UserActionEnum.updated,
+});
+
+const buildDocumentParticipantsForAuthorChange = (
+  document: any,
+  value: any,
+) => {
+  if (!Array.isArray(document.documentParticipants)) {
+    return undefined;
+  }
+
+  const hasAuthor = document.documentParticipants.some(
+    (participant: any) =>
+      participant.docParticId === document.docParticId ||
+      participant.dprCode === 'ATH',
+  );
+
+  if (hasAuthor) {
+    return document.documentParticipants.map((participant: any) =>
+      isAuthorParticipant(participant, document)
+        ? updateAuthorParticipant(participant, value)
+        : participant,
+    );
+  }
+
+  return [
+    {
+      docParticId: document.docParticId ?? v4(),
+      psnorgId: value.key,
+      displayName: value.value,
+      organizationName: value?.metaData ?? '',
+      dprCode: 'ATH',
+      roleDescription: 'AUTHOR',
+      apiAction: UserActionEnum.added,
+      srAction: SRApprovalStatusEnum.Pending,
+    },
+    ...document.documentParticipants,
+  ];
+};
+
 const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
   const [createBucket] = useCreateBucketMutation();
 
@@ -115,7 +164,7 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
         const response = await getAxiosInstance().post(GRAPHQL, {
           operationName: 'getPeopleOrgsCd',
           query: print(graphQLPeopleOrgsCd()),
-          variables: { searchParam, entityType: 'ORG' },
+          variables: { searchParam },
         });
 
         // Store result in cache if successful
@@ -157,14 +206,26 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
   // Update form data when notations change
   useEffect(() => {
     if (status === RequestStatus.success && siteDocuments) {
-      const uniquePsnOrgs: any = Array.from(
-        new Map(
-          siteDocuments.map((item: any) => [
+      const psnOrgEntries: [any, { key: any; value: any }][] = [];
+      siteDocuments.forEach((item: any) => {
+        if (item.psnorgId && item.displayName) {
+          psnOrgEntries.push([
             item.psnorgId,
             { key: item.psnorgId, value: item.displayName },
-          ]),
-        ).values(),
-      );
+          ]);
+        }
+        if (Array.isArray(item.documentParticipants)) {
+          item.documentParticipants.forEach((partic: any) => {
+            if (partic.psnorgId && partic.displayName) {
+              psnOrgEntries.push([
+                partic.psnorgId,
+                { key: partic.psnorgId, value: partic.displayName },
+              ]);
+            }
+          });
+        }
+      });
+      const uniquePsnOrgs: any = Array.from(new Map(psnOrgEntries).values());
       if (JSON.stringify(uniquePsnOrgs) !== JSON.stringify(options)) {
         // only update if different
         setOptions(uniquePsnOrgs);
@@ -639,6 +700,13 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
             displayName: isPsnorgId ? value.value : document.displayName,
             apiAction: document?.apiAction ?? UserActionEnum.updated,
             srAction: srActionValue,
+            documentParticipants: Array.isArray(document.documentParticipants)
+              ? document.documentParticipants.map((participant: any) => ({
+                  ...participant,
+                  srAction: srActionValue,
+                  apiAction: participant?.apiAction ?? UserActionEnum.updated,
+                }))
+              : document.documentParticipants,
           };
         } else {
           let fileExtension: any;
@@ -646,7 +714,17 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
             ...document,
             [graphQLPropertyName]: isPsnorgId ? value.key : value,
             displayName: isPsnorgId ? value.value : document.displayName,
-            organizationName: isPsnorgId ? value?.metaData : '',
+            organizationName: isPsnorgId
+              ? (value?.metaData ?? '')
+              : document.organizationName,
+            ...(isPsnorgId
+              ? {
+                  dprCode: document.dprCode || 'ATH',
+                  roleDescription: document.roleDescription || 'AUTHOR',
+                  documentParticipants:
+                    buildDocumentParticipantsForAuthorChange(document, value),
+                }
+              : {}),
             apiAction: document?.apiAction ?? UserActionEnum.updated,
             srAction: SRApprovalStatusEnum.Pending,
           };
@@ -834,7 +912,10 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
       >
         {formData &&
           formData.map((document, index) => (
-            <div key={index} data-testid={`document-row-${index}`}>
+            <div
+              key={document.id ?? index}
+              data-testid={`document-row-${index}`}
+            >
               {viewMode === SiteDetailsMode.SRMode &&
                 userType === UserType.Internal && (
                   <CheckBoxInput

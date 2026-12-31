@@ -1,8 +1,81 @@
+import { ColumnSize } from '../../../components/grid/columnSize';
+import { SectionColumn } from '../../../components/grid/SectionColumn';
 import {
   FormFieldType,
   IFormField,
 } from '../../../components/input-controls/IFormField';
 import { RequestStatus } from '../../../helpers/requests/status';
+
+export const documentParticipantColumns: SectionColumn[] = [
+  {
+    id: 1,
+    displayName: 'Role',
+    active: true,
+    graphQLPropertyName: 'roleDescription',
+    columnSize: ColumnSize.Default,
+    displayType: {
+      type: FormFieldType.Text,
+      label: 'Role',
+      placeholder: '',
+      graphQLPropertyName: 'roleDescription',
+      value: '',
+      tableMode: true,
+      isDisabled: true,
+      customInputTextCss: 'custom-document-input-text',
+    },
+  },
+  {
+    id: 2,
+    displayName: 'Participant Name',
+    active: true,
+    graphQLPropertyName: 'displayName',
+    columnSize: ColumnSize.Double,
+    displayType: {
+      type: FormFieldType.Text,
+      label: 'Participant Name',
+      placeholder: '',
+      graphQLPropertyName: 'displayName',
+      value: '',
+      tableMode: true,
+      isDisabled: true,
+      customInputTextCss: 'custom-document-input-text',
+    },
+  },
+  {
+    id: 3,
+    displayName: 'Organization',
+    active: true,
+    graphQLPropertyName: 'organizationName',
+    columnSize: ColumnSize.Double,
+    displayType: {
+      type: FormFieldType.Text,
+      label: 'Organization',
+      placeholder: '',
+      graphQLPropertyName: 'organizationName',
+      value: '',
+      tableMode: true,
+      isDisabled: true,
+      customInputTextCss: 'custom-document-input-text',
+    },
+  },
+  {
+    id: 4,
+    displayName: 'Location',
+    active: true,
+    graphQLPropertyName: 'location',
+    columnSize: ColumnSize.Double,
+    displayType: {
+      type: FormFieldType.Text,
+      label: 'Location',
+      placeholder: '',
+      graphQLPropertyName: 'location',
+      value: '',
+      tableMode: true,
+      isDisabled: true,
+      customInputTextCss: 'custom-document-input-text',
+    },
+  },
+];
 
 export const GetDocumentsConfig = () => {
   const documentFirstChildFormRows: IFormField[][] = [
@@ -295,5 +368,6 @@ export const GetDocumentsConfig = () => {
     documentFirstChildFormRows,
     documentFormRowsEditMode,
     documentFormRows,
+    documentParticipantColumns,
   };
 };

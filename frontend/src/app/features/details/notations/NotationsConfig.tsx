@@ -9,6 +9,26 @@ import {
 import { SRVisibility } from '../../../helpers/requests/srVisibility';
 import { RequestStatus } from '../../../helpers/requests/status';
 
+const notationParticipantLocationColumn = (): SectionColumn => ({
+  id: 3,
+  displayName: 'Location',
+  active: true,
+  graphQLPropertyName: 'location',
+  columnSize: ColumnSize.Double,
+  displayType: {
+    type: FormFieldType.Text,
+    label: 'Location',
+    placeholder: '',
+    graphQLPropertyName: 'location',
+    value: '',
+    colSize: 'col-lg-6 col-md-6 col-sm-12',
+    customInputTextCss: 'custom-notation-participant-input-text',
+    customEditInputTextCss: 'custom-notation-participant-input-text',
+    tableMode: true,
+    isDisabled: true,
+  },
+});
+
 export const GetNotationConfig = () => {
   const notationFormRowsInternal: IFormField[][] = [
     [
@@ -516,7 +536,7 @@ export const GetNotationConfig = () => {
       displayName: 'Participant Name',
       active: true,
       graphQLPropertyName: 'psnorgId',
-      columnSize: ColumnSize.Triple,
+      columnSize: ColumnSize.Double,
       displayType: {
         type: FormFieldType.DropDownWithSearch,
         label: '',
@@ -540,8 +560,9 @@ export const GetNotationConfig = () => {
         },
       },
     },
+    notationParticipantLocationColumn(),
     {
-      id: 3,
+      id: 4,
       displayName: 'SR',
       active: true,
       graphQLPropertyName: 'srValue',
@@ -585,7 +606,7 @@ export const GetNotationConfig = () => {
       displayName: 'Participant Name',
       active: true,
       graphQLPropertyName: 'psnorgId',
-      columnSize: ColumnSize.Triple,
+      columnSize: ColumnSize.Double,
       displayType: {
         type: FormFieldType.DropDownWithSearch,
         label: '',
@@ -605,6 +626,7 @@ export const GetNotationConfig = () => {
         // handleSearch: () => {},
       },
     },
+    notationParticipantLocationColumn(),
   ];
 
   const srVisibilityConfig: DropdownItem[] = [

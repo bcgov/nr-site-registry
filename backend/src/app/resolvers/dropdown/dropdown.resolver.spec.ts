@@ -20,6 +20,7 @@ describe('DropdownResolver', () => {
           useValue: {
             getParticipantRoleCd: jest.fn(),
             getPeopleOrgsCd: jest.fn(),
+            getDocumentParticipantRoleCd: jest.fn(),
           },
         },
         {
@@ -135,6 +136,54 @@ describe('DropdownResolver', () => {
       const result = await resolver.getPeopleOrgsCd();
 
       expect(result.message).toBe('People Organization not found');
+      expect(result.httpStatusCode).toBe(404);
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('getDocumentParticipantRoleCd', () => {
+    it('should return document participant role codes successfully', async () => {
+      const expectedResult: DropdownDto[] = [
+        { key: 'ATH', value: 'AUTHOR' },
+        { key: 'REV', value: 'REVIEWER' },
+      ];
+      (
+        dropdownService.getDocumentParticipantRoleCd as jest.Mock
+      ).mockResolvedValueOnce(expectedResult);
+      (genericResponseProvider.createResponse as jest.Mock).mockReturnValueOnce(
+        {
+          message: 'Document Participant Role fetched successfully',
+          httpStatusCode: 200,
+          success: true,
+          data: expectedResult,
+        },
+      );
+
+      const result = await resolver.getDocumentParticipantRoleCd();
+
+      expect(result.message).toBe(
+        'Document Participant Role fetched successfully',
+      );
+      expect(result.httpStatusCode).toBe(200);
+      expect(result.success).toBe(true);
+      expect(result.data).toEqual(expectedResult);
+    });
+
+    it('should return not found error when document participant role codes are empty', async () => {
+      (
+        dropdownService.getDocumentParticipantRoleCd as jest.Mock
+      ).mockResolvedValueOnce([]);
+      (genericResponseProvider.createResponse as jest.Mock).mockReturnValueOnce(
+        {
+          message: 'Document Participant Role not found',
+          httpStatusCode: 404,
+          success: false,
+        },
+      );
+
+      const result = await resolver.getDocumentParticipantRoleCd();
+
+      expect(result.message).toBe('Document Participant Role not found');
       expect(result.httpStatusCode).toBe(404);
       expect(result.success).toBe(false);
     });

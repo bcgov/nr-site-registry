@@ -54,18 +54,42 @@ describe('ParticipantService', () => {
           id: '1',
           siteId: 'site123',
           psnorgId: 'org1',
-          effectiveDate: new Date('2023-01-01'),
+          effectiveDate: new Date('2023-01-01T00:00:00.000Z'),
           endDate: null,
           note: 'Note 1',
+          srAction: 'public',
           psnorg: {
             id: 'org1',
             displayName: 'Organization 1',
+            organizationName: 'Organization 1',
+            location: null,
+            sisAddresses: [
+              {
+                id: '1',
+                effectiveDate: new Date('2020-01-01T00:00:00.000Z'),
+                terminationDate: null,
+                addrLine_1: '200 MAIN ST',
+                city: 'BURNABY',
+                provState: 'BC',
+                postalCode: 'V5H 0C6',
+              },
+            ],
           },
           siteParticRoles: [
             {
-              prCode: 'PR001',
+              id: 'role-1',
+              prCode: 'EC',
+              srAction: 'public',
               prCode2: {
-                description: 'Role 1 Description',
+                description: 'ENVIRONMENTAL CONSULTANT/CONTRACTOR',
+              },
+            },
+            {
+              id: 'role-2',
+              prCode: 'DOC',
+              srAction: null,
+              prCode2: {
+                description: 'DOCUMENT PARTICIPANT (DO NOT USE)',
               },
             },
           ],
@@ -84,25 +108,20 @@ describe('ParticipantService', () => {
         user,
       );
 
-      const expectedTransformedObjects = mockSitePartics.flatMap((item) =>
-        item.siteParticRoles.map((role) => ({
-          guid: v4(),
-          id: item.id,
-          psnorgId: item.psnorgId,
-          effectiveDate: item.effectiveDate,
-          endDate: null,
-          note: item.note?.trim() || null,
-          displayName: item.psnorg.displayName,
-          prCode: role.prCode,
-          description: role.prCode2.description,
-        })),
-      );
-      const sitePartics = plainToInstance(
-        SiteParticsDto,
-        expectedTransformedObjects,
-      );
-
-      expect(result[0].displayName).toEqual(sitePartics[0].displayName);
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({
+        displayName: 'Organization 1',
+        organizationName: 'Organization 1',
+        location: '200 MAIN ST, BURNABY, BC V5H 0C6',
+        prCode: 'EC',
+        description: 'ENVIRONMENTAL CONSULTANT/CONTRACTOR',
+        srValue: true,
+      });
+      expect(result[1]).toMatchObject({
+        prCode: 'DOC',
+        description: 'DOCUMENT PARTICIPANT (DO NOT USE)',
+        srValue: false,
+      });
     });
 
     it('should throw an error when repository find fails', async () => {

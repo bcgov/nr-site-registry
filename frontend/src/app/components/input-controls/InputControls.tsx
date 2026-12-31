@@ -344,15 +344,22 @@ export const DropdownInput: React.FC<InputProps> = ({
           >
             {placeholder}
           </option>
-          {options?.map((option, index) => (
-            <option
-              key={index}
-              value={option.key}
-              className="custom-option custom-primary-option"
-            >
-              {option.value}
-            </option>
-          ))}
+          {options?.map((option, index) => {
+            const isDeprecatedRole =
+              typeof option.value === 'string' &&
+              option.value.toUpperCase().includes('DO NOT USE');
+            const isCurrentValue = option.key === value?.trim();
+            return (
+              <option
+                key={index}
+                value={option.key}
+                disabled={isDeprecatedRole && !isCurrentValue}
+                className="custom-option custom-primary-option"
+              >
+                {option.value}
+              </option>
+            );
+          })}
         </select>
       ) : isImage ? (
         <div className="d-flex align-items-center gap-2">
@@ -374,7 +381,7 @@ export const DropdownInput: React.FC<InputProps> = ({
             aria-label={label}
             className={`m-0 p-0 ${customInputTextCss ?? ''}`}
           >
-            {options?.find((opt) => opt.key === value)?.value}
+            {options?.find((opt) => opt.key === value)?.value ?? value ?? ''}
           </p>
         </div>
       ) : (
@@ -382,7 +389,7 @@ export const DropdownInput: React.FC<InputProps> = ({
           aria-label={label}
           className={`d-flex pt-1 ${customInputTextCss ?? ''}`}
         >
-          {options?.find((opt) => opt.key === value)?.value}
+          {options?.find((opt) => opt.key === value)?.value ?? value ?? ''}
         </span>
       )}
       {error && (
@@ -681,8 +688,10 @@ export const DateInput: React.FC<InputProps> = ({
     }
 
     if (newDate instanceof Date && !isNaN(newDate.getTime())) {
-      const formatted =
-        parseDate(newDate)?.toISOString().split('T')[0] + 'T00:00:00.000Z'; // Send UTC string to API e.g., "1970-01-01T00:00:00.000Z"
+      const year = newDate.getFullYear();
+      const month = String(newDate.getMonth() + 1).padStart(2, '0');
+      const day = String(newDate.getDate()).padStart(2, '0');
+      const formatted = `${year}-${month}-${day}T00:00:00.000Z`;
       onChange(formatted);
     } else {
       onChange(null);

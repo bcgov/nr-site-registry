@@ -181,14 +181,18 @@ export type DocumentDto = {
   displayName?: Maybe<Scalars['String']['output']>;
   docParticId?: Maybe<Scalars['String']['output']>;
   documentDate?: Maybe<Scalars['String']['output']>;
+  documentParticipants?: Maybe<Array<DocumentParticipantDto>>;
+  dprCode?: Maybe<Scalars['String']['output']>;
   id: Scalars['String']['output'];
+  location?: Maybe<Scalars['String']['output']>;
   objectId?: Maybe<Scalars['String']['output']>;
   organizationName?: Maybe<Scalars['String']['output']>;
   psnorgId?: Maybe<Scalars['String']['output']>;
+  roleDescription?: Maybe<Scalars['String']['output']>;
   siteId: Scalars['String']['output'];
   srAction?: Maybe<Scalars['String']['output']>;
   srValue?: Maybe<Scalars['Boolean']['output']>;
-  submissionDate: Scalars['String']['output'];
+  submissionDate?: Maybe<Scalars['String']['output']>;
   title: Scalars['String']['output'];
   userAction?: Maybe<Scalars['String']['output']>;
   whenCreated: Scalars['DateTime']['output'];
@@ -201,15 +205,48 @@ export type DocumentInputDto = {
   displayName?: InputMaybe<Scalars['String']['input']>;
   docParticId?: InputMaybe<Scalars['String']['input']>;
   documentDate?: InputMaybe<Scalars['String']['input']>;
+  documentParticipants?: InputMaybe<Array<DocumentParticipantInputDto>>;
+  dprCode?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['String']['input'];
+  location?: InputMaybe<Scalars['String']['input']>;
   objectId?: InputMaybe<Scalars['String']['input']>;
   organizationName?: InputMaybe<Scalars['String']['input']>;
-  psnorgId: Scalars['String']['input'];
+  psnorgId?: InputMaybe<Scalars['String']['input']>;
+  roleDescription?: InputMaybe<Scalars['String']['input']>;
   siteId?: InputMaybe<Scalars['String']['input']>;
   srAction?: InputMaybe<Scalars['String']['input']>;
   srValue?: InputMaybe<Scalars['Boolean']['input']>;
-  submissionDate: Scalars['String']['input'];
+  submissionDate?: InputMaybe<Scalars['String']['input']>;
   title: Scalars['String']['input'];
+  userAction?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type DocumentParticipantDto = {
+  __typename?: 'DocumentParticipantDto';
+  apiAction?: Maybe<Scalars['String']['output']>;
+  displayName: Scalars['String']['output'];
+  docParticId: Scalars['String']['output'];
+  dprCode: Scalars['String']['output'];
+  location?: Maybe<Scalars['String']['output']>;
+  organizationName?: Maybe<Scalars['String']['output']>;
+  psnorgId: Scalars['String']['output'];
+  roleDescription: Scalars['String']['output'];
+  srAction?: Maybe<Scalars['String']['output']>;
+  srValue?: Maybe<Scalars['Boolean']['output']>;
+  userAction?: Maybe<Scalars['String']['output']>;
+};
+
+export type DocumentParticipantInputDto = {
+  apiAction?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  docParticId?: InputMaybe<Scalars['String']['input']>;
+  dprCode?: InputMaybe<Scalars['String']['input']>;
+  location?: InputMaybe<Scalars['String']['input']>;
+  organizationName?: InputMaybe<Scalars['String']['input']>;
+  psnorgId: Scalars['String']['input'];
+  roleDescription?: InputMaybe<Scalars['String']['input']>;
+  srAction?: InputMaybe<Scalars['String']['input']>;
+  srValue?: InputMaybe<Scalars['Boolean']['input']>;
   userAction?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -701,7 +738,10 @@ export type NotationParticipantDto = {
   eprCode: Scalars['String']['output'];
   eventId: Scalars['String']['output'];
   eventParticId: Scalars['String']['output'];
+  location?: Maybe<Scalars['String']['output']>;
+  organizationName?: Maybe<Scalars['String']['output']>;
   psnorgId: Scalars['String']['output'];
+  roleDescription?: Maybe<Scalars['String']['output']>;
   srAction?: Maybe<Scalars['String']['output']>;
   srValue?: Maybe<Scalars['Boolean']['output']>;
   userAction?: Maybe<Scalars['String']['output']>;
@@ -715,7 +755,10 @@ export type NotationParticipantInputDto = {
   eprCode: Scalars['String']['input'];
   eventId: Scalars['String']['input'];
   eventParticId: Scalars['String']['input'];
+  location?: InputMaybe<Scalars['String']['input']>;
+  organizationName?: InputMaybe<Scalars['String']['input']>;
   psnorgId: Scalars['String']['input'];
+  roleDescription?: InputMaybe<Scalars['String']['input']>;
   srAction?: InputMaybe<Scalars['String']['input']>;
   srValue?: InputMaybe<Scalars['Boolean']['input']>;
   userAction?: InputMaybe<Scalars['String']['input']>;
@@ -734,7 +777,7 @@ export type NotationResponse = {
 
 export type ParcelDescriptionDto = {
   __typename?: 'ParcelDescriptionDto';
-  dateNoted: Scalars['DateTime']['output'];
+  dateNoted?: Maybe<Scalars['DateTime']['output']>;
   descriptionType: Scalars['String']['output'];
   id: Scalars['String']['output'];
   idPinNumber: Scalars['String']['output'];
@@ -848,6 +891,7 @@ export type Query = {
   getBCeRegionCd: DropdownResponse;
   getBannerType: BannerTypeResponse;
   getCartItemsForUser: CartResponse;
+  getDocumentParticipantRoleCd: DropdownResponse;
   getFolioItemsForUser: FolioResponse;
   getIDIRUserListForDropDown: DropdownResponse;
   getLandHistoriesForSite: LandHistoryResponse;
@@ -1302,7 +1346,9 @@ export type SiteParticsDto = {
   effectiveDate: Scalars['DateTime']['output'];
   endDate?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['String']['output'];
+  location?: Maybe<Scalars['String']['output']>;
   note?: Maybe<Scalars['String']['output']>;
+  organizationName?: Maybe<Scalars['String']['output']>;
   particRoleId: Scalars['String']['output'];
   prCode: Scalars['String']['output'];
   psnorgId: Scalars['String']['output'];
@@ -1319,7 +1365,9 @@ export type SiteParticsInputDto = {
   effectiveDate: Scalars['DateTime']['input'];
   endDate?: InputMaybe<Scalars['DateTime']['input']>;
   id: Scalars['String']['input'];
+  location?: InputMaybe<Scalars['String']['input']>;
   note?: InputMaybe<Scalars['String']['input']>;
+  organizationName?: InputMaybe<Scalars['String']['input']>;
   particRoleId: Scalars['String']['input'];
   prCode: Scalars['String']['input'];
   psnorgId: Scalars['String']['input'];

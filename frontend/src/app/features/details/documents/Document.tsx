@@ -1,6 +1,10 @@
 import React from 'react';
 import PanelWithUpDown from '../../../components/simple/PanelWithUpDown';
 import Form from '../../../components/form/Form';
+import Widget from '../../../components/widget/Widget';
+import { SectionColumn } from '../../../components/grid/SectionColumn';
+import { RequestStatus } from '../../../helpers/requests/status';
+import { documentParticipantColumns as defaultDocumentParticipantColumns } from './DocumentsConfig';
 import { UserType } from '../../../helpers/requests/userType';
 import { SiteDetailsMode } from '../dto/SiteDetailsMode';
 import { IFormField } from '../../../components/input-controls/IFormField';
@@ -31,6 +35,7 @@ interface IDocumentProps {
   handleFileDelete: (document: any, docIsDelete?: boolean) => void;
   uniqueId: number;
   internalRow: IFormField[][];
+  participantColumns?: SectionColumn[];
   approveRejectHandler?: (value: boolean) => void;
   showApproveRejectSection?: boolean;
 }
@@ -52,6 +57,7 @@ const Document: React.FC<IDocumentProps> = ({
   handleFileDelete,
   uniqueId,
   internalRow,
+  participantColumns,
   approveRejectHandler,
   showApproveRejectSection,
 }) => {
@@ -181,6 +187,32 @@ const Document: React.FC<IDocumentProps> = ({
             }
             aria-label="Sort Notation Form"
           />
+          {Array.isArray(document?.documentParticipants) &&
+            document.documentParticipants.length > 0 && (
+              <div className="mt-2">
+                <Widget
+                  title="Document Participants"
+                  currentPage={1}
+                  tableColumns={
+                    participantColumns ??
+                    defaultDocumentParticipantColumns ??
+                    []
+                  }
+                  tableData={document.documentParticipants}
+                  tableIsLoading={RequestStatus.success}
+                  allowRowsSelect={false}
+                  aria-label="Document Participants Widget"
+                  hideTable={false}
+                  hideTitle={false}
+                  editMode={false}
+                  srMode={false}
+                  hideWidgetCheckbox={true}
+                  primaryKeycolumnName="docParticId"
+                  changeHandler={() => {}}
+                  handleCheckBoxChange={() => {}}
+                />
+              </div>
+            )}
           {userType === UserType.Internal && (
             <p className="sr-time-stamp">{srTimeStamp}</p>
           )}

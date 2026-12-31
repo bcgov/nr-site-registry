@@ -17,6 +17,7 @@ import { UserActionEnum } from '../../common/userActionEnum';
 import { Subdivisions } from '../../entities/subdivisions.entity';
 import { SiteSubdivisions } from '../../entities/siteSubdivisions.entity';
 import { SRApprovalStatusEnum } from '../../common/srApprovalStatusEnum';
+import { parseDateOnlyToUtcDate } from '../../utils/date.util';
 
 @Injectable()
 export class ParcelDescriptionsService {
@@ -158,7 +159,7 @@ export class ParcelDescriptionsService {
         rawResult.id,
         rawResult.description_type,
         rawResult.id_pin_number,
-        new Date(rawResult.date_noted),
+        parseDateOnlyToUtcDate(rawResult.date_noted),
         rawResult.land_description,
         rawResult.user_action,
         rawResult.sr_action,
@@ -436,7 +437,6 @@ export class ParcelDescriptionsService {
         ParcelDescriptionType.CrownLandFileNumber
           ? parcelDescription.idPinNumber
           : null;
-      subdivision.dateNoted = parcelDescription.dateNoted;
       subdivision.srAction = parcelDescription.srAction;
       subdivision.userAction =
         parcelDescription.srAction === SRApprovalStatusEnum.PUBLIC ||

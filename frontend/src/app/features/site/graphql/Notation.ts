@@ -37,8 +37,11 @@ export const graphQLSiteNotationBySiteId = () => {
             eventParticId
             eventId
             eprCode
+            roleDescription
             psnorgId
             displayName
+            organizationName
+            location
             srAction
             srValue
             whenCreated

@@ -87,6 +87,7 @@ const Participants: React.FC<IComponentProps> = ({ showPending = false }) => {
   const { sortBy, sortByDir, gridSort, setQuery, setColumnSort } =
     useSectionSortQuery([
       'psnorgId',
+      'location',
       'prCode',
       'effectiveDate',
       'endDate',

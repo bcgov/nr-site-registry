@@ -1159,6 +1159,10 @@ export class SiteService {
             displayName,
             psnorgId,
             organizationName,
+            location,
+            dprCode,
+            roleDescription,
+            documentParticipants,
             docParticId,
             apiAction,
             srAction,
@@ -1175,7 +1179,8 @@ export class SiteService {
           };
           const siteDocumentParticipant = {
             ...new SiteDocPartics(),
-            psnorgId,
+            ...(psnorgId !== undefined ? { psnorgId } : {}),
+            ...(dprCode ? { dprCode: dprCode.trim() } : {}),
             srAction,
           };
 
@@ -1197,20 +1202,48 @@ export class SiteService {
                 whoUpdated: userInfo ? userInfo.givenName : '',
               });
 
-              currentDocParticsMaxId += 1;
-              let newDocParticId = currentDocParticsMaxId.toString();
-              newDocumentParticipants.push({
-                ...siteDocumentParticipant,
-                id: newDocParticId,
-                sdocId: documentId,
-                dprCode: 'ATH', // dprCode is always ATH. We don't have a UI for this value and keeping this column allows us to maintain historical data.
-                userAction: UserActionEnum.ADDED,
-                srAction: SRApprovalStatusEnum.PENDING,
-                whenCreated: currentDate,
-                whoCreated: userInfo ? userInfo.givenName : '',
-                whenUpdated: currentDate,
-                whoUpdated: userInfo ? userInfo.givenName : '',
-              });
+              if (
+                Array.isArray(documentParticipants) &&
+                documentParticipants.length > 0
+              ) {
+                for (const partic of documentParticipants) {
+                  if (
+                    partic?.apiAction === UserActionEnum.DELETED ||
+                    !partic?.psnorgId
+                  ) {
+                    continue;
+                  }
+                  currentDocParticsMaxId += 1;
+                  newDocumentParticipants.push({
+                    ...new SiteDocPartics(),
+                    id: currentDocParticsMaxId.toString(),
+                    sdocId: documentId,
+                    psnorgId: partic.psnorgId,
+                    dprCode: partic.dprCode?.trim() || 'ATH',
+                    userAction: UserActionEnum.ADDED,
+                    srAction: SRApprovalStatusEnum.PENDING,
+                    whenCreated: currentDate,
+                    whoCreated: userInfo ? userInfo.givenName : '',
+                    whenUpdated: currentDate,
+                    whoUpdated: userInfo ? userInfo.givenName : '',
+                  });
+                }
+              } else if (psnorgId) {
+                currentDocParticsMaxId += 1;
+                const newDocParticId = currentDocParticsMaxId.toString();
+                newDocumentParticipants.push({
+                  ...siteDocumentParticipant,
+                  id: newDocParticId,
+                  sdocId: documentId,
+                  dprCode: dprCode?.trim() || 'ATH',
+                  userAction: UserActionEnum.ADDED,
+                  srAction: SRApprovalStatusEnum.PENDING,
+                  whenCreated: currentDate,
+                  whoCreated: userInfo ? userInfo.givenName : '',
+                  whenUpdated: currentDate,
+                  whoUpdated: userInfo ? userInfo.givenName : '',
+                });
+              }
 
               break;
             case UserActionEnum.UPDATED:
@@ -1219,6 +1252,7 @@ export class SiteService {
                   id: documentId,
                 });
               if (existingDocument) {
+                const updatedDate = new Date();
                 updateDocuments.push({
                   id: documentId,
                   changes: {
@@ -1229,35 +1263,121 @@ export class SiteService {
                       document.srAction === SRApprovalStatusEnum.PRIVATE
                         ? UserActionEnum.DEFAULT
                         : UserActionEnum.UPDATED,
-                    whenUpdated: new Date(),
+                    whenUpdated: updatedDate,
                     whoUpdated: userInfo ? userInfo.givenName : '',
                   },
                 });
 
-                const existingDocumentParticipant =
-                  docParticId &&
-                  (await this.siteDocumentParticsRepo.findOneByOrFail({
-                    id: docParticId,
-                  }));
-                if (existingDocumentParticipant) {
-                  updateDocumentParticipants.push({
-                    id: docParticId,
-                    changes: {
-                      ...existingDocumentParticipant,
-                      ...siteDocumentParticipant,
-                      userAction:
-                        document.srAction === SRApprovalStatusEnum.PUBLIC ||
-                        document.srAction === SRApprovalStatusEnum.PRIVATE
-                          ? UserActionEnum.DEFAULT
-                          : UserActionEnum.UPDATED,
-                      whenUpdated: new Date(),
-                      whoUpdated: userInfo ? userInfo.givenName : '',
-                    },
-                  });
+                if (
+                  Array.isArray(documentParticipants) &&
+                  documentParticipants.length > 0
+                ) {
+                  for (const partic of documentParticipants) {
+                    if (partic?.apiAction === UserActionEnum.ADDED) {
+                      if (!partic.psnorgId) {
+                        continue;
+                      }
+                      currentDocParticsMaxId += 1;
+                      newDocumentParticipants.push({
+                        ...new SiteDocPartics(),
+                        id: currentDocParticsMaxId.toString(),
+                        sdocId: documentId,
+                        psnorgId: partic.psnorgId,
+                        dprCode: partic.dprCode?.trim() || 'ATH',
+                        userAction: UserActionEnum.ADDED,
+                        srAction: this.resolveDocumentParticipantSrAction(
+                          srAction,
+                          partic.srAction,
+                        ),
+                        whenCreated: updatedDate,
+                        whoCreated: userInfo ? userInfo.givenName : '',
+                        whenUpdated: updatedDate,
+                        whoUpdated: userInfo ? userInfo.givenName : '',
+                      });
+                    } else if (
+                      partic?.apiAction === UserActionEnum.DELETED &&
+                      partic.docParticId
+                    ) {
+                      deleteDocumentParticipants.push({
+                        id: partic.docParticId,
+                        changes: {
+                          whenDeleted: updatedDate,
+                          whoDeleted: userInfo ? userInfo.givenName : '',
+                        },
+                      });
+                    } else if (partic?.docParticId) {
+                      const existingPartic =
+                        await this.siteDocumentParticsRepo.findOneByOrFail({
+                          id: partic.docParticId,
+                        });
+                      const nextSrAction =
+                        this.resolveDocumentParticipantSrAction(
+                          srAction,
+                          partic.srAction,
+                        );
+                      updateDocumentParticipants.push({
+                        id: partic.docParticId,
+                        changes: {
+                          ...existingPartic,
+                          psnorgId: partic.psnorgId ?? existingPartic.psnorgId,
+                          dprCode:
+                            partic.dprCode?.trim() || existingPartic.dprCode,
+                          srAction: nextSrAction ?? existingPartic.srAction,
+                          userAction:
+                            nextSrAction === SRApprovalStatusEnum.PUBLIC ||
+                            nextSrAction === SRApprovalStatusEnum.PRIVATE
+                              ? UserActionEnum.DEFAULT
+                              : UserActionEnum.UPDATED,
+                          whenUpdated: updatedDate,
+                          whoUpdated: userInfo ? userInfo.givenName : '',
+                        },
+                      });
+                    }
+                  }
                 } else {
-                  this.sitesLogger.log(
-                    `SiteService.processDocuments(): There is no document participant in database againts id : ${docParticId}`,
-                  );
+                  const existingDocumentParticipant =
+                    docParticId &&
+                    (await this.siteDocumentParticsRepo.findOneByOrFail({
+                      id: docParticId,
+                    }));
+                  if (existingDocumentParticipant) {
+                    updateDocumentParticipants.push({
+                      id: docParticId,
+                      changes: {
+                        ...existingDocumentParticipant,
+                        ...siteDocumentParticipant,
+                        dprCode:
+                          dprCode?.trim() ||
+                          existingDocumentParticipant.dprCode,
+                        userAction:
+                          document.srAction === SRApprovalStatusEnum.PUBLIC ||
+                          document.srAction === SRApprovalStatusEnum.PRIVATE
+                            ? UserActionEnum.DEFAULT
+                            : UserActionEnum.UPDATED,
+                        whenUpdated: updatedDate,
+                        whoUpdated: userInfo ? userInfo.givenName : '',
+                      },
+                    });
+                  } else if (psnorgId) {
+                    currentDocParticsMaxId += 1;
+                    newDocumentParticipants.push({
+                      ...new SiteDocPartics(),
+                      id: currentDocParticsMaxId.toString(),
+                      sdocId: documentId,
+                      psnorgId,
+                      dprCode: dprCode?.trim() || 'ATH',
+                      userAction: UserActionEnum.ADDED,
+                      srAction: srAction ?? SRApprovalStatusEnum.PENDING,
+                      whenCreated: updatedDate,
+                      whoCreated: userInfo ? userInfo.givenName : '',
+                      whenUpdated: updatedDate,
+                      whoUpdated: userInfo ? userInfo.givenName : '',
+                    });
+                  } else {
+                    this.sitesLogger.log(
+                      `SiteService.processDocuments(): There is no document participant in database againts id : ${docParticId}`,
+                    );
+                  }
                 }
               } else {
                 this.sitesLogger.log(
@@ -1276,13 +1396,30 @@ export class SiteService {
                   whoDeleted: userInfo ? userInfo.givenName : '',
                 },
               });
-              deleteDocumentParticipants.push({
-                id: docParticId,
-                changes: {
-                  whenDeleted: new Date(),
-                  whoDeleted: userInfo ? userInfo.givenName : '',
-                },
-              });
+              if (
+                Array.isArray(documentParticipants) &&
+                documentParticipants.length > 0
+              ) {
+                for (const partic of documentParticipants) {
+                  if (partic?.docParticId) {
+                    deleteDocumentParticipants.push({
+                      id: partic.docParticId,
+                      changes: {
+                        whenDeleted: new Date(),
+                        whoDeleted: userInfo ? userInfo.givenName : '',
+                      },
+                    });
+                  }
+                }
+              } else if (docParticId) {
+                deleteDocumentParticipants.push({
+                  id: docParticId,
+                  changes: {
+                    whenDeleted: new Date(),
+                    whoDeleted: userInfo ? userInfo.givenName : '',
+                  },
+                });
+              }
               this.sitesLogger.log(
                 `SiteService.processDocuments(): Document deletion process end();`,
               );
@@ -1396,6 +1533,8 @@ export class SiteService {
             const {
               description,
               displayName,
+              organizationName,
+              location,
               prCode,
               apiAction,
               particRoleId,
@@ -1480,7 +1619,14 @@ export class SiteService {
                       changes: {
                         ...existingSiteParticRole,
                         ...siteParticRole,
-                        userAction: UserActionEnum.UPDATED,
+                        prCode: prCode || existingSiteParticRole.prCode,
+                        userAction:
+                          siteParticRole.srAction ===
+                            SRApprovalStatusEnum.PUBLIC ||
+                          siteParticRole.srAction ===
+                            SRApprovalStatusEnum.PRIVATE
+                            ? UserActionEnum.DEFAULT
+                            : UserActionEnum.UPDATED,
                         whenUpdated: new Date(),
                         whoUpdated: userInfo ? userInfo.givenName : '',
                       },
@@ -1545,7 +1691,8 @@ export class SiteService {
           );
         }
 
-        // Delete existing site participants and site participant roles in bulk
+        // Delete existing site participant roles, and only delete the parent
+        // site participant when no other roles remain for it.
         if (deleteSiteParticRoles?.length > 0) {
           await Promise.all(
             deleteSiteParticRoles.map(({ id }) =>
@@ -1554,10 +1701,19 @@ export class SiteService {
           );
         }
         if (deleteSitePartics?.length > 0) {
+          const uniqueParticipantIds = Array.from(
+            new Set(deleteSitePartics.map(({ id }) => id)),
+          );
           await Promise.all(
-            deleteSitePartics.map(({ id }) =>
-              transactionalEntityManager.delete(SitePartics, { id }),
-            ),
+            uniqueParticipantIds.map(async (id) => {
+              const remainingRoles = await transactionalEntityManager.find(
+                SiteParticRoles,
+                { where: { spId: id } },
+              );
+              if (!remainingRoles?.length) {
+                await transactionalEntityManager.delete(SitePartics, { id });
+              }
+            }),
           );
         }
       }
@@ -1601,6 +1757,9 @@ export class SiteService {
             const {
               eventParticId,
               displayName,
+              organizationName,
+              location,
+              roleDescription,
               apiAction,
               srValue,
               ...particData
@@ -3126,6 +3285,22 @@ export class SiteService {
     entity.whenUpdated = new Date();
     entity.whoUpdated = userInfo?.givenName;
   };
+
+  private resolveDocumentParticipantSrAction(
+    documentSrAction?: string | null,
+    participantSrAction?: string | null,
+  ): string {
+    if (
+      documentSrAction === SRApprovalStatusEnum.PUBLIC ||
+      documentSrAction === SRApprovalStatusEnum.PRIVATE
+    ) {
+      return documentSrAction;
+    }
+
+    return (
+      participantSrAction ?? documentSrAction ?? SRApprovalStatusEnum.PENDING
+    );
+  }
 
   // Generic function to fetch the max id from any table and column
   async getMaxId(repository: any, column: string): Promise<number> {

@@ -63,34 +63,61 @@ export const formatDateRange = (range: [Date, Date]) => {
 };
 
 /**
- * Formats a date as "March 2, 2025" without timezone shift
+ * Formats a date as "March 2, 2025" without timezone shift.
+ * Null, empty, or invalid dates return an empty string instead of substituting today's date.
  */
 export const formatDate = (input: Date | string | null): string => {
-  let date: Date;
-
   if (!input) {
     return '';
   }
 
-  date = parseDate(input) || new Date();
+  const date = parseDate(input);
+  if (!date) {
+    return '';
+  }
   return format(date, 'MMMM d, yyyy');
 };
+
+const ISO_DATE_PREFIX = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/;
 
 export const parseDate = (value: Date | string | null): Date | null => {
   if (!value) return null;
 
-  // Handle ISO string or date-like string
+  // Handle ISO string or date-like string without timezone day-shift
   if (typeof value === 'string') {
-    const isoString = new Date(value).toISOString(); // normalize input
-    const [year, month, day] = isoString.split('T')[0].split('-').map(Number);
+    const trimmed = value.trim();
+    if (!trimmed) return null;
 
-    // Construct local Date (for things like date pickers)
-    const parsed = new Date(year, month - 1, day);
-    return isNaN(parsed.getTime()) ? null : parsed;
+    const prefixMatch = ISO_DATE_PREFIX.exec(trimmed);
+    if (prefixMatch) {
+      const year = Number(prefixMatch[1]);
+      const month = Number(prefixMatch[2]);
+      const day = Number(prefixMatch[3]);
+      const parsed = new Date(year, month - 1, day);
+      if (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.getFullYear() === year &&
+        parsed.getMonth() === month - 1 &&
+        parsed.getDate() === day
+      ) {
+        return parsed;
+      }
+      return null;
+    }
+
+    const fallback = new Date(trimmed);
+    if (Number.isNaN(fallback.getTime())) {
+      return null;
+    }
+    return new Date(
+      fallback.getUTCFullYear(),
+      fallback.getUTCMonth(),
+      fallback.getUTCDate(),
+    );
   }
 
   // Handle Date object
-  if (value instanceof Date && !isNaN(value.getTime())) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
     const year = value.getFullYear();
     const month = value.getMonth();
     const day = value.getDate();

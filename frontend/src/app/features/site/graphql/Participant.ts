@@ -17,6 +17,8 @@ export const graphQLSiteParticipantsBySiteId = () => {
           endDate
           note
           displayName
+          organizationName
+          location
           prCode
           description
           srAction

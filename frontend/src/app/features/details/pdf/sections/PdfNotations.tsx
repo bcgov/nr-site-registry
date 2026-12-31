@@ -16,23 +16,28 @@ const getParticipantColumns = (
 ): PdfTableColumn[] => [
   {
     label: 'Name',
-    width: '40%',
+    width: '28%',
     getValue: (p: NotationParticipantDto) => p.displayName,
   },
   {
     label: 'Role',
-    width: '30%',
+    width: '20%',
     getValue: (p: NotationParticipantDto) => {
       const match = notationParticRoleData?.find(
         (item: any) => item.key === p.eprCode,
       );
-      return match?.value ?? p.eprCode ?? '—';
+      return match?.value ?? p.roleDescription ?? p.eprCode ?? '—';
     },
   },
   {
     label: 'Organization',
+    width: '22%',
+    getValue: (p: NotationParticipantDto) => p.organizationName || '—',
+  },
+  {
+    label: 'Location',
     width: '30%',
-    getValue: (p: NotationParticipantDto) => p.displayName,
+    getValue: (p: NotationParticipantDto) => p.location || '—',
   },
 ];
 
@@ -114,7 +119,11 @@ const PdfNotations: React.FC<PdfNotationsProps> = ({
           value={formatDate(notation.eventDate ?? null)}
         />
         <PdfField
-          label="Required Date"
+          label="Requirement Due Date"
+          value={formatDate(notation.requirementDueDate ?? null)}
+        />
+        <PdfField
+          label="Requirement Received Date"
           value={formatDate(notation.requirementReceivedDate ?? null)}
         />
         <PdfField
@@ -123,10 +132,6 @@ const PdfNotations: React.FC<PdfNotationsProps> = ({
         />
         <PdfField label="Required Action" value={notation.requiredAction} />
         <PdfField label="Note" value={notation.note} />
-        <PdfField
-          label="Requirement Due Date"
-          value={formatDate(notation.requirementDueDate ?? null)}
-        />
 
         {(notation.notationParticipant ?? []).length > 0 && (
           <View style={{ marginTop: 4 }}>

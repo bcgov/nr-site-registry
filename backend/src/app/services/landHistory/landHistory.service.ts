@@ -42,7 +42,13 @@ export class LandHistoryService {
           userId,
         );
         if (!snapshot) return [];
-        return snapshot.snapshotData?.landHistories ?? [];
+        return (snapshot.snapshotData?.landHistories ?? []).map(
+          (landHistory) => ({
+            ...landHistory,
+            guid: landHistory.guid || v4(),
+            srValue: landHistory.srAction === SRApprovalStatusEnum.PUBLIC,
+          }),
+        );
       }
 
       const query = this.landHistoryRepository

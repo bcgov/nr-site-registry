@@ -69,6 +69,23 @@ export const graphQLNotationParticipantRoleCd = () => {
   `;
 };
 
+export const graphQLDocumentParticipantRoleCd = () => {
+  return gql`
+    query getDocumentParticipantRoleCd {
+      getDocumentParticipantRoleCd {
+        httpStatusCode
+        success
+        message
+        timestamp
+        data {
+          key
+          value
+        }
+      }
+    }
+  `;
+};
+
 export const graphQLNotationTypeCd = () => {
   return gql`
     query getNotationTypeCd {

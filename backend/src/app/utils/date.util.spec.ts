@@ -10,6 +10,7 @@ describe('date.util', () => {
       expect(parseDateOnlyToUtcDate('not-a-date')).toBeNull();
       expect(parseDateOnlyToUtcDate(new Date('invalid'))).toBeNull();
       expect(parseDateOnlyToUtcDate('2024-02-31')).toBeNull();
+      expect(parseDateOnlyToUtcDate(20220817 as any)).toBeNull();
     });
 
     it('preserves calendar date for YYYY-MM-DD and timestamp strings without timezone shift', () => {
@@ -25,6 +26,9 @@ describe('date.util', () => {
       expect(
         parseDateOnlyToUtcDate('2024-01-26T23:59:59-08:00')?.toISOString(),
       ).toBe('2024-01-26T00:00:00.000Z');
+      expect(parseDateOnlyToUtcDate('August 17, 2022')?.toISOString()).toBe(
+        '2022-08-17T00:00:00.000Z',
+      );
     });
 
     it('preserves calendar date for UTC midnight Date instances', () => {

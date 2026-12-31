@@ -45,6 +45,28 @@ describe('participant.util', () => {
       );
     });
 
+    it('returns null when no addresses are provided', () => {
+      expect(selectPrimaryAddress(null)).toBeNull();
+      expect(selectPrimaryAddress([])).toBeNull();
+    });
+
+    it('uses the highest id when active status and effective dates match', () => {
+      const olderId = buildAddress({
+        id: '3',
+        effectiveDate: null,
+        addrLine_1: 'OLDER ID',
+      });
+      const newerId = buildAddress({
+        id: '9',
+        effectiveDate: null,
+        addrLine_1: 'NEWER ID',
+      });
+
+      expect(selectPrimaryAddress([olderId, newerId])?.addrLine_1).toBe(
+        'NEWER ID',
+      );
+    });
+
     it('prefers the most recent effectiveDate among active addresses', () => {
       const older = buildAddress({
         id: '1',
@@ -86,6 +108,11 @@ describe('participant.util', () => {
           sisAddresses: [],
         }),
       ).toBe('COMPLIANCE AND ENFORCEMENT BRANCH');
+    });
+
+    it('returns an empty location when the participant is missing', () => {
+      expect(formatParticipantLocation(null)).toBe('');
+      expect(formatSisAddress(null)).toBe('');
     });
   });
 

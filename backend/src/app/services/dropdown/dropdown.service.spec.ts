@@ -232,5 +232,21 @@ describe('DropdownService', () => {
         { key: 'REC', value: 'RECIPIENT' },
       ]);
     });
+
+    it('should return an empty array when no document participant roles exist', async () => {
+      jest.spyOn(docParticRoleCdRepository, 'find').mockResolvedValueOnce([]);
+
+      await expect(service.getDocumentParticipantRoleCd()).resolves.toEqual([]);
+    });
+
+    it('should throw when document participant role lookup fails', async () => {
+      jest
+        .spyOn(docParticRoleCdRepository, 'find')
+        .mockRejectedValueOnce(new Error('db error'));
+
+      await expect(service.getDocumentParticipantRoleCd()).rejects.toThrow(
+        'Failed to retrieve document participant role codes.',
+      );
+    });
   });
 });

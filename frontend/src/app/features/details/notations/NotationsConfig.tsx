@@ -9,6 +9,26 @@ import {
 import { SRVisibility } from '../../../helpers/requests/srVisibility';
 import { RequestStatus } from '../../../helpers/requests/status';
 
+const notationParticipantLocationColumn = (): SectionColumn => ({
+  id: 3,
+  displayName: 'Location',
+  active: true,
+  graphQLPropertyName: 'location',
+  columnSize: ColumnSize.Double,
+  displayType: {
+    type: FormFieldType.Text,
+    label: 'Location',
+    placeholder: '',
+    graphQLPropertyName: 'location',
+    value: '',
+    colSize: 'col-lg-6 col-md-6 col-sm-12',
+    customInputTextCss: 'custom-notation-participant-input-text',
+    customEditInputTextCss: 'custom-notation-participant-input-text',
+    tableMode: true,
+    isDisabled: true,
+  },
+});
+
 export const GetNotationConfig = () => {
   const notationFormRowsInternal: IFormField[][] = [
     [
@@ -540,25 +560,7 @@ export const GetNotationConfig = () => {
         },
       },
     },
-    {
-      id: 3,
-      displayName: 'Location',
-      active: true,
-      graphQLPropertyName: 'location',
-      columnSize: ColumnSize.Double,
-      displayType: {
-        type: FormFieldType.Text,
-        label: 'Location',
-        placeholder: '',
-        graphQLPropertyName: 'location',
-        value: '',
-        colSize: 'col-lg-6 col-md-6 col-sm-12',
-        customInputTextCss: 'custom-notation-participant-input-text',
-        customEditInputTextCss: 'custom-notation-participant-input-text',
-        tableMode: true,
-        isDisabled: true,
-      },
-    },
+    notationParticipantLocationColumn(),
     {
       id: 4,
       displayName: 'SR',
@@ -624,25 +626,7 @@ export const GetNotationConfig = () => {
         // handleSearch: () => {},
       },
     },
-    {
-      id: 3,
-      displayName: 'Location',
-      active: true,
-      graphQLPropertyName: 'location',
-      columnSize: ColumnSize.Double,
-      displayType: {
-        type: FormFieldType.Text,
-        label: 'Location',
-        placeholder: '',
-        graphQLPropertyName: 'location',
-        value: '',
-        colSize: 'col-lg-6 col-md-6 col-sm-12',
-        customInputTextCss: 'custom-notation-participant-input-text',
-        customEditInputTextCss: 'custom-notation-participant-input-text',
-        tableMode: true,
-        isDisabled: true,
-      },
-    },
+    notationParticipantLocationColumn(),
   ];
 
   const srVisibilityConfig: DropdownItem[] = [

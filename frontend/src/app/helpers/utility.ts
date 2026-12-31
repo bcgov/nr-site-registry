@@ -95,7 +95,7 @@ export const parseDate = (value: Date | string | null): Date | null => {
       const day = Number(prefixMatch[3]);
       const parsed = new Date(year, month - 1, day);
       if (
-        !isNaN(parsed.getTime()) &&
+        !Number.isNaN(parsed.getTime()) &&
         parsed.getFullYear() === year &&
         parsed.getMonth() === month - 1 &&
         parsed.getDate() === day
@@ -106,7 +106,7 @@ export const parseDate = (value: Date | string | null): Date | null => {
     }
 
     const fallback = new Date(trimmed);
-    if (isNaN(fallback.getTime())) {
+    if (Number.isNaN(fallback.getTime())) {
       return null;
     }
     return new Date(
@@ -117,7 +117,7 @@ export const parseDate = (value: Date | string | null): Date | null => {
   }
 
   // Handle Date object
-  if (value instanceof Date && !isNaN(value.getTime())) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
     const year = value.getFullYear();
     const month = value.getMonth();
     const day = value.getDate();

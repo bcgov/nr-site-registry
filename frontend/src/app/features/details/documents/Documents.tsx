@@ -64,6 +64,55 @@ import { getObject } from './DocumentEndpoints';
 import { Alert } from 'react-bootstrap';
 import { useCreateBucketMutation } from '../../../../graphql/generated';
 
+const isAuthorParticipant = (participant: any, document: any) =>
+  participant.docParticId === document.docParticId ||
+  (!document.docParticId && participant.dprCode === 'ATH');
+
+const updateAuthorParticipant = (participant: any, value: any) => ({
+  ...participant,
+  psnorgId: value.key,
+  displayName: value.value,
+  organizationName: value?.metaData ?? '',
+  apiAction: participant.apiAction ?? UserActionEnum.updated,
+});
+
+const buildDocumentParticipantsForAuthorChange = (
+  document: any,
+  value: any,
+) => {
+  if (!Array.isArray(document.documentParticipants)) {
+    return undefined;
+  }
+
+  const hasAuthor = document.documentParticipants.some(
+    (participant: any) =>
+      participant.docParticId === document.docParticId ||
+      participant.dprCode === 'ATH',
+  );
+
+  if (hasAuthor) {
+    return document.documentParticipants.map((participant: any) =>
+      isAuthorParticipant(participant, document)
+        ? updateAuthorParticipant(participant, value)
+        : participant,
+    );
+  }
+
+  return [
+    {
+      docParticId: document.docParticId ?? v4(),
+      psnorgId: value.key,
+      displayName: value.value,
+      organizationName: value?.metaData ?? '',
+      dprCode: 'ATH',
+      roleDescription: 'AUTHOR',
+      apiAction: UserActionEnum.added,
+      srAction: SRApprovalStatusEnum.Pending,
+    },
+    ...document.documentParticipants,
+  ];
+};
+
 const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
   const [createBucket] = useCreateBucketMutation();
 
@@ -665,41 +714,8 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
               ? {
                   dprCode: document.dprCode || 'ATH',
                   roleDescription: document.roleDescription || 'AUTHOR',
-                  documentParticipants: Array.isArray(
-                    document.documentParticipants,
-                  )
-                    ? document.documentParticipants.some(
-                        (p: any) =>
-                          p.docParticId === document.docParticId ||
-                          p.dprCode === 'ATH',
-                      )
-                      ? document.documentParticipants.map((p: any) =>
-                          p.docParticId === document.docParticId ||
-                          (!document.docParticId && p.dprCode === 'ATH')
-                            ? {
-                                ...p,
-                                psnorgId: value.key,
-                                displayName: value.value,
-                                organizationName: value?.metaData ?? '',
-                                apiAction:
-                                  p.apiAction ?? UserActionEnum.updated,
-                              }
-                            : p,
-                        )
-                      : [
-                          {
-                            docParticId: document.docParticId ?? v4(),
-                            psnorgId: value.key,
-                            displayName: value.value,
-                            organizationName: value?.metaData ?? '',
-                            dprCode: 'ATH',
-                            roleDescription: 'AUTHOR',
-                            apiAction: UserActionEnum.added,
-                            srAction: SRApprovalStatusEnum.Pending,
-                          },
-                          ...document.documentParticipants,
-                        ]
-                    : undefined,
+                  documentParticipants:
+                    buildDocumentParticipantsForAuthorChange(document, value),
                 }
               : {}),
             apiAction: document?.apiAction ?? UserActionEnum.updated,

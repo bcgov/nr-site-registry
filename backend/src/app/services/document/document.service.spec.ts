@@ -270,6 +270,174 @@ describe('DocumentService', () => {
       });
     });
 
+    it('keeps a stable participant order when two authors share the same role', async () => {
+      const mockSiteDocs: SiteDocs[] = [
+        {
+          id: '200',
+          siteId: '36',
+          title: 'TWO AUTHORS',
+          note: '',
+          submissionDate: null,
+          documentDate: null,
+          whoCreated: 'whoCreated',
+          whoUpdated: null,
+          whenCreated: new Date(),
+          whenUpdated: null,
+          rwmFlag: 50,
+          rwmNoteFlag: null,
+          userAction: '',
+          srAction: 'public',
+          bucketId: null,
+          objectId: null,
+          whenDeleted: null,
+          whoDeleted: null,
+          siteDocPartics: [
+            {
+              id: '30',
+              sdocId: '200',
+              spId: 'sp1',
+              psnorgId: '2',
+              whoCreated: 'whoCreated',
+              whoUpdated: null,
+              whenCreated: new Date(),
+              whenUpdated: null,
+              rwmFlag: 50,
+              dprCode: 'ATH',
+              dprCode2: { code: 'ATH', description: 'AUTHOR' } as any,
+              psnorg: buildPeopleOrg({ id: '2', displayName: 'AUTHOR TWO' }),
+              sdoc: null,
+              userAction: '',
+              srAction: 'public',
+              whenDeleted: null,
+              whoDeleted: null,
+            },
+            {
+              id: '20',
+              sdocId: '200',
+              spId: 'sp2',
+              psnorgId: '1',
+              whoCreated: 'whoCreated',
+              whoUpdated: null,
+              whenCreated: new Date(),
+              whenUpdated: null,
+              rwmFlag: 50,
+              dprCode: 'ATH',
+              dprCode2: { code: 'ATH', description: 'AUTHOR' } as any,
+              psnorg: buildPeopleOrg({ id: '1', displayName: 'AUTHOR ONE' }),
+              sdoc: null,
+              userAction: '',
+              srAction: 'public',
+              whenDeleted: null,
+              whoDeleted: null,
+            },
+          ],
+          site: sampleSites[0],
+        },
+      ];
+      jest
+        .spyOn(siteDocsRepository, 'find')
+        .mockResolvedValueOnce(mockSiteDocs);
+
+      const result = await service.getSiteDocumentsBySiteId('36', false, {
+        identity_provider: UserTypeEum.IDIR,
+      });
+
+      expect(result[0].documentParticipants.map((p) => p.docParticId)).toEqual([
+        '20',
+        '30',
+      ]);
+    });
+
+    it('sorts co-authors ahead of other roles and falls back when lookup fields are missing', async () => {
+      const mockSiteDocs: SiteDocs[] = [
+        {
+          id: '93',
+          siteId: '36',
+          title: 'OIL TANK INVESTIGATION',
+          note: '',
+          submissionDate: new Date('1996-08-02T00:00:00.000Z'),
+          documentDate: null,
+          whoCreated: 'whoCreated',
+          whoUpdated: null,
+          whenCreated: new Date(),
+          whenUpdated: null,
+          rwmFlag: 50,
+          rwmNoteFlag: null,
+          userAction: '',
+          srAction: 'public',
+          bucketId: null,
+          objectId: null,
+          whenDeleted: null,
+          whoDeleted: null,
+          siteDocPartics: [
+            {
+              id: '12',
+              sdocId: '93',
+              spId: 'sp1',
+              psnorgId: '2',
+              whoCreated: 'whoCreated',
+              whoUpdated: null,
+              whenCreated: new Date(),
+              whenUpdated: null,
+              rwmFlag: 50,
+              dprCode: 'CATH',
+              dprCode2: null,
+              psnorg: null,
+              sdoc: null,
+              userAction: '',
+              srAction: 'public',
+              whenDeleted: null,
+              whoDeleted: null,
+            },
+            {
+              id: '11',
+              sdocId: '93',
+              spId: 'sp2',
+              psnorgId: '1',
+              whoCreated: 'whoCreated',
+              whoUpdated: null,
+              whenCreated: new Date(),
+              whenUpdated: null,
+              rwmFlag: 50,
+              dprCode: '  ',
+              dprCode2: { code: '', description: '  ' } as any,
+              psnorg: buildPeopleOrg({
+                displayName: '  ',
+                organizationName: '  ',
+              }),
+              sdoc: null,
+              userAction: '',
+              srAction: 'public',
+              whenDeleted: null,
+              whoDeleted: null,
+            },
+          ],
+          site: sampleSites[0],
+        },
+      ];
+      jest
+        .spyOn(siteDocsRepository, 'find')
+        .mockResolvedValueOnce(mockSiteDocs);
+
+      const result = await service.getSiteDocumentsBySiteId('36', false, {
+        identity_provider: UserTypeEum.IDIR,
+      });
+
+      expect(result[0].dprCode).toEqual('CATH');
+      expect(result[0].documentParticipants[0]).toMatchObject({
+        docParticId: '12',
+        dprCode: 'CATH',
+        roleDescription: 'CATH',
+        displayName: '',
+      });
+      expect(result[0].documentParticipants[1]).toMatchObject({
+        docParticId: '11',
+        dprCode: '',
+        displayName: '',
+        organizationName: '',
+      });
+    });
+
     it('should return empty array when siteId does not exist', async () => {
       const siteId = 'nonExistentSite';
       jest.spyOn(siteDocsRepository, 'find').mockResolvedValueOnce([]);

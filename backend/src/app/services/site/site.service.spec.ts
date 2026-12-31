@@ -1816,6 +1816,203 @@ describe('SiteService', () => {
       );
     });
 
+    it('adds each document participant with its own role when action is ADDED', async () => {
+      await siteService.processDocuments(
+        [
+          {
+            id: null,
+            title: 'MULTI PARTICIPANT DOC',
+            apiAction: UserActionEnum.ADDED,
+            srAction: SRApprovalStatusEnum.PENDING,
+            documentParticipants: [
+              {
+                psnorgId: '5342',
+                dprCode: 'ATH',
+                apiAction: UserActionEnum.ADDED,
+              },
+              {
+                psnorgId: '4695',
+                dprCode: 'REV',
+                apiAction: UserActionEnum.ADDED,
+              },
+              {
+                psnorgId: '',
+                dprCode: 'REC',
+                apiAction: UserActionEnum.ADDED,
+              },
+              {
+                psnorgId: '111',
+                dprCode: 'COM',
+                apiAction: UserActionEnum.DELETED,
+              },
+            ],
+          },
+        ],
+        { givenName: 'Test User' },
+        entityManager,
+        '36',
+      );
+
+      expect(entityManager.save).toHaveBeenCalledWith(
+        SiteDocPartics,
+        expect.arrayContaining([
+          expect.objectContaining({ psnorgId: '5342', dprCode: 'ATH' }),
+          expect.objectContaining({ psnorgId: '4695', dprCode: 'REV' }),
+        ]),
+      );
+    });
+
+    it('adds, updates, and deletes document participants when action is UPDATED', async () => {
+      jest
+        .spyOn(siteDocumentParticsRepo, 'findOneByOrFail')
+        .mockResolvedValueOnce({
+          id: '15162',
+          sdocId: '5124',
+          psnorgId: '5342',
+          dprCode: 'ATH',
+          srAction: SRApprovalStatusEnum.PUBLIC,
+        } as any);
+
+      await siteService.processDocuments(
+        [
+          {
+            id: '5124',
+            title: 'AMOCO GUIDELINES',
+            apiAction: UserActionEnum.UPDATED,
+            srAction: SRApprovalStatusEnum.PENDING,
+            documentParticipants: [
+              {
+                psnorgId: '7777',
+                dprCode: 'COM',
+                apiAction: UserActionEnum.ADDED,
+              },
+              {
+                docParticId: '15163',
+                apiAction: UserActionEnum.DELETED,
+              },
+              {
+                docParticId: '15162',
+                psnorgId: '5342',
+                dprCode: 'ATH',
+                apiAction: UserActionEnum.UPDATED,
+                srAction: SRApprovalStatusEnum.PENDING,
+              },
+            ],
+          },
+        ],
+        { givenName: 'Test User' },
+        entityManager,
+        '2453',
+      );
+
+      expect(entityManager.save).toHaveBeenCalledWith(
+        SiteDocPartics,
+        expect.arrayContaining([
+          expect.objectContaining({ psnorgId: '7777', dprCode: 'COM' }),
+        ]),
+      );
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteDocPartics,
+        { id: '15163' },
+        expect.objectContaining({
+          whoDeleted: 'Test User',
+        }),
+      );
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteDocPartics,
+        { id: '15162' },
+        expect.objectContaining({
+          dprCode: 'ATH',
+          psnorgId: '5342',
+        }),
+      );
+    });
+
+    it('skips added document participants that have no psnorgId', async () => {
+      await siteService.processDocuments(
+        [
+          {
+            id: '5124',
+            title: 'AMOCO GUIDELINES',
+            apiAction: UserActionEnum.UPDATED,
+            documentParticipants: [
+              {
+                apiAction: UserActionEnum.ADDED,
+                dprCode: 'REV',
+              },
+            ],
+          },
+        ],
+        { givenName: 'Test User' },
+        entityManager,
+        '2453',
+      );
+
+      expect(entityManager.save).not.toHaveBeenCalledWith(
+        SiteDocPartics,
+        expect.arrayContaining([expect.objectContaining({ dprCode: 'REV' })]),
+      );
+    });
+
+    it('creates a document participant when an update has no existing participant row', async () => {
+      jest
+        .spyOn(siteDocumentParticsRepo, 'findOneByOrFail')
+        .mockResolvedValueOnce(null as any);
+
+      await siteService.processDocuments(
+        [
+          {
+            id: '5124',
+            docParticId: 'missing-partic',
+            psnorgId: '5342',
+            dprCode: 'ATH',
+            title: 'AMOCO GUIDELINES',
+            apiAction: UserActionEnum.UPDATED,
+            srAction: SRApprovalStatusEnum.PENDING,
+          },
+        ],
+        { givenName: 'Test User' },
+        entityManager,
+        '2453',
+      );
+
+      expect(entityManager.save).toHaveBeenCalledWith(
+        SiteDocPartics,
+        expect.arrayContaining([
+          expect.objectContaining({ psnorgId: '5342', dprCode: 'ATH' }),
+        ]),
+      );
+    });
+
+    it('soft-deletes document participants when the parent document is deleted', async () => {
+      await siteService.processDocuments(
+        [
+          {
+            id: '5124',
+            apiAction: UserActionEnum.DELETED,
+            documentParticipants: [
+              { docParticId: '15162' },
+              { docParticId: '15163' },
+            ],
+          },
+        ],
+        { givenName: 'Tester' },
+        entityManager,
+        '2453',
+      );
+
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteDocPartics,
+        { id: '15162' },
+        expect.objectContaining({ whoDeleted: 'Tester' }),
+      );
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteDocPartics,
+        { id: '15163' },
+        expect.objectContaining({ whoDeleted: 'Tester' }),
+      );
+    });
+
     it('should delete documents when action is DELETED', async () => {
       const documents = [
         {

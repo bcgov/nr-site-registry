@@ -4,12 +4,42 @@ import { IsOptional, IsString } from 'class-validator';
 import {
   ChangeAuditEntityDTO,
   ChangeAuditObjectTypeDTO,
+  ChangeAuditType,
 } from './changeAuditEntity.dto';
 
 @ObjectType()
 export class DocumentResponse extends ResponseDto {
   @Field(() => [DocumentDto], { nullable: true })
   data: DocumentDto[] | null;
+}
+
+@InputType({ isAbstract: true })
+@ObjectType({ isAbstract: true })
+export class DocumentAuthorFields extends ChangeAuditType {
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  displayName?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  organizationName?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  location?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  dprCode?: string | null;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsString()
+  roleDescription?: string | null;
 }
 
 @ObjectType()
@@ -46,7 +76,7 @@ export class DocumentParticipantDto extends ChangeAuditObjectTypeDTO {
 }
 
 @InputType()
-export class DocumentParticipantInputDTO extends ChangeAuditEntityDTO {
+export class DocumentParticipantInputDTO extends DocumentAuthorFields {
   @Field({ nullable: true })
   @IsOptional()
   @IsString()
@@ -55,31 +85,6 @@ export class DocumentParticipantInputDTO extends ChangeAuditEntityDTO {
   @Field()
   @IsString()
   psnorgId: string;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  displayName?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  organizationName?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  location?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  dprCode?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  roleDescription?: string | null;
 }
 
 @ObjectType()
@@ -158,7 +163,7 @@ export class DocumentDto extends ChangeAuditObjectTypeDTO {
 }
 
 @InputType()
-export class DocumentInputDTO extends ChangeAuditEntityDTO {
+export class DocumentInputDTO extends DocumentAuthorFields {
   @Field()
   @IsString()
   id: string;
@@ -172,31 +177,6 @@ export class DocumentInputDTO extends ChangeAuditEntityDTO {
   @IsOptional()
   @IsString()
   psnorgId?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  displayName?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  organizationName?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  location?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  dprCode?: string | null;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  roleDescription?: string | null;
 
   @Field(() => [DocumentParticipantInputDTO], { nullable: true })
   documentParticipants?: DocumentParticipantInputDTO[] | null;

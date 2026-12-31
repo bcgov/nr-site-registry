@@ -429,6 +429,78 @@ describe('NotationService', () => {
       expect(result[0].notationParticipant[0].location).toEqual('Location A');
     });
 
+    it('uses notation role descriptions and empty fallbacks when participant fields are missing', async () => {
+      const mockEvents: Events[] = [
+        {
+          id: '88',
+          psnorgId: '1',
+          siteId: '26356',
+          eventDate: new Date('2020-01-01T00:00:00.000Z'),
+          completionDate: null,
+          etypCode: 'SPREC',
+          eclsCode: 'NOT',
+          requiredAction: null,
+          note: null,
+          requirementDueDate: null,
+          requirementReceivedDate: null,
+          whenCreated: new Date(),
+          whenUpdated: null,
+          whenDeleted: null,
+          whenRestored: null,
+          whoCreated: 'creator',
+          whoUpdated: null,
+          ministryContact: null,
+          eventClassCd: null,
+          eventTypeCd: null,
+          site: null,
+          userAction: 'pending',
+          srAction: 'pending',
+          eventPartics: [
+            {
+              id: '501',
+              spId: '1',
+              eventId: '88',
+              eprCode: '  REV  ',
+              psnorgId: 'PSNORG002',
+              eprCode2: { code: 'REV', description: ' REVIEWER ' } as any,
+              event: null,
+              rwmFlag: 1,
+              whenUpdated: new Date(),
+              whoCreated: '',
+              whoUpdated: '',
+              psnorg: {
+                id: 'PSNORG002',
+                organizationName: '  ',
+                displayName: '  ',
+                entityType: 'ORG',
+                location: null,
+                sisAddresses: [],
+              } as any,
+              whenCreated: new Date(),
+              userAction: 'pending',
+              srAction: 'pending',
+            },
+          ],
+        } as any,
+      ];
+      jest.spyOn(notationRepository, 'find').mockResolvedValueOnce(mockEvents);
+      jest
+        .spyOn(notationParticRepository, 'find')
+        .mockResolvedValueOnce(mockEvents[0].eventPartics);
+
+      const result = await service.getSiteNotationBySiteId('26356', false, {
+        identity_provider: UserTypeEum.IDIR,
+      });
+
+      expect(result[0].notationParticipant[0]).toMatchObject({
+        eprCode: 'REV',
+        roleDescription: 'REVIEWER',
+        displayName: '',
+        organizationName: '',
+        location: '',
+      });
+    });
+
     it('should throw an error when repository throws an error', async () => {
       const siteId = 'site1';
       const mockError = new Error(

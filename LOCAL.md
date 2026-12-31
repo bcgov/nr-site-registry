@@ -17,6 +17,12 @@ OpenShift and GitHub setup stay in [SETUP.md](./SETUP.md). This page is the lapt
    Required secret: `KEYCLOAK_SECRET`. The UI client secret stays blank unless the `site-web` client is confidential. Ask a teammate if login reports an invalid client.
 3. Install dependencies for the editor. The containers keep their own copies and do not fill these folders.
 
+   The frontend installs `@bcgov` packages from GitHub Packages, which asks for a token even for public packages. Export a GitHub token with the `read:packages` scope as `NODE_AUTH_TOKEN` in the shell you use for this step and for `docker compose up` (step 4), which passes it to the UI container. [frontend/README.md](./frontend/README.md#installing-dependencies) explains how to get one. Without it, `npm ci` fails with a 401 from `npm.pkg.github.com`. An existing setup needs it too: the lockfile changed, so the UI container installs again on its next start.
+
+   ```bash
+   export NODE_AUTH_TOKEN=<token>
+   ```
+
    ```bash
    npm ci --prefix backend
    npm ci --prefix frontend

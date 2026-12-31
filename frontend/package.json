@@ -5,10 +5,18 @@
   "author": {
     "name": "Team ADA"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "^10",
+      "onFail": "error"
+    }
+  },
   "dependencies": {
     "@apollo/client": "^3.7.0",
-    "@bcgov/bc-sans": "^1.0.1",
-    "@bcgov/design-tokens": "3.2.0",
+    "@bcgov/bc-sans": "^2.1.0",
+    "@bcgov/design-tokens": "https://registry.npmjs.org/@bcgov/design-tokens/-/design-tokens-3.2.0.tgz",
+    "@bcgov/srs-platform-nav": "0.1.0",
     "@emotion/react": "^11.10.4",
     "@emotion/styled": "^11.10.4",
     "@mui/material": "6.3.0",
@@ -67,7 +75,8 @@
       "node_modules/(?!@react-parcelmap-bc|axios)/"
     ],
     "moduleNameMapper": {
-      "@react-pdf/renderer": "<rootDir>/src/__mocks__/@react-pdf/renderer.js"
+      "@react-pdf/renderer": "<rootDir>/src/__mocks__/@react-pdf/renderer.js",
+      "^@bcgov/srs-platform-nav/style\\.css$": "<rootDir>/node_modules/@bcgov/srs-platform-nav/dist/style.css"
     }
   },
   "overrides": {

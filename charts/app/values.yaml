@@ -116,6 +116,11 @@ frontend:
     REACT_APP_AUTH_LOAD_USER_INFO: "true"
     REACT_APP_AUTH_REVOKE_TOKENS_ON_SIGNOUT: "true"
     REACT_APP_COMS_API: "https://epd-coms-test.apps.silver.devops.gov.bc.ca/api/v1/"
+    # SRS-1828: shared platform navigation. Set REACT_APP_PLATFORM_NAV to "true" per environment
+    # to turn it on. The CATS role is the staff role CATS itself uses (VITE_INTERNAL_USER_ROLE).
+    REACT_APP_PLATFORM_NAV: "false"
+    REACT_APP_CATS_URL: "https://nr-epd-digital-services-test-frontend.apps.silver.devops.gov.bc.ca"
+    REACT_APP_CATS_INTERNAL_USER_ROLE: "site-internal-user"
   resources:
     requests:
       cpu: 10m

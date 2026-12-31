@@ -1,4 +1,5 @@
-header {
+/* SRS-1828: :where keeps the old specificity; the platform header (.srs-pnav) is left alone. */
+header:where(:not(.srs-pnav)) {
   /* background-color: #053662; */
   border-bottom: 1px solid var(--surface-color-border-default);
   /* padding: 0 65px 0 65px; */
@@ -16,8 +17,8 @@ header {
   height: 54px;
 }
 
-header h1 {
-  font-family: 'BCSans';
+header:where(:not(.srs-pnav)) h1 {
+  font-family: 'BC Sans';
   font-weight: normal; /* 400 */
   margin: 5px 5px 0 18px;
   visibility: hidden;
@@ -26,14 +27,14 @@ header h1 {
   padding-left: 24px;
 }
 
-header .banner {
+header:where(:not(.srs-pnav)) .banner {
   display: flex;
   justify-content: flex-start;
   align-items: center;
   margin: 0 10px 0 0;
 }
 
-header .other {
+header:where(:not(.srs-pnav)) .other {
   display: flex;
   flex-grow: 1;
 }
@@ -70,7 +71,7 @@ header .other {
   */
 
 @media screen and (max-width: 599px) {
-  header h1 {
+  header:where(:not(.srs-pnav)) h1 {
     font-size: 24px;
     visibility: visible;
     display: flex;
@@ -84,7 +85,7 @@ header .other {
 }
 
 @media screen and (min-width: 600px) and (max-width: 899px) {
-  header h1 {
+  header:where(:not(.srs-pnav)) h1 {
     font-size: 24px;
     visibility: visible;
     display: flex;
@@ -92,7 +93,7 @@ header .other {
 }
 
 @media screen and (min-width: 900px) {
-  header h1 {
+  header:where(:not(.srs-pnav)) h1 {
     font-size: 24px;
     visibility: visible;
     display: flex;

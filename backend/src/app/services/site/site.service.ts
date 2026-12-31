@@ -1285,8 +1285,10 @@ export class SiteService {
                         psnorgId: partic.psnorgId,
                         dprCode: partic.dprCode?.trim() || 'ATH',
                         userAction: UserActionEnum.ADDED,
-                        srAction:
-                          partic.srAction ?? SRApprovalStatusEnum.PENDING,
+                        srAction: this.resolveDocumentParticipantSrAction(
+                          srAction,
+                          partic.srAction,
+                        ),
                         whenCreated: updatedDate,
                         whoCreated: userInfo ? userInfo.givenName : '',
                         whenUpdated: updatedDate,
@@ -1308,7 +1310,11 @@ export class SiteService {
                         await this.siteDocumentParticsRepo.findOneByOrFail({
                           id: partic.docParticId,
                         });
-                      const nextSrAction = partic.srAction ?? srAction;
+                      const nextSrAction =
+                        this.resolveDocumentParticipantSrAction(
+                          srAction,
+                          partic.srAction,
+                        );
                       updateDocumentParticipants.push({
                         id: partic.docParticId,
                         changes: {
@@ -3279,6 +3285,22 @@ export class SiteService {
     entity.whenUpdated = new Date();
     entity.whoUpdated = userInfo?.givenName;
   };
+
+  private resolveDocumentParticipantSrAction(
+    documentSrAction?: string | null,
+    participantSrAction?: string | null,
+  ): string {
+    if (
+      documentSrAction === SRApprovalStatusEnum.PUBLIC ||
+      documentSrAction === SRApprovalStatusEnum.PRIVATE
+    ) {
+      return documentSrAction;
+    }
+
+    return (
+      participantSrAction ?? documentSrAction ?? SRApprovalStatusEnum.PENDING
+    );
+  }
 
   // Generic function to fetch the max id from any table and column
   async getMaxId(repository: any, column: string): Promise<number> {

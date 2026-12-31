@@ -700,6 +700,13 @@ const Documents: React.FC<IComponentProps> = ({ showPending = false }) => {
             displayName: isPsnorgId ? value.value : document.displayName,
             apiAction: document?.apiAction ?? UserActionEnum.updated,
             srAction: srActionValue,
+            documentParticipants: Array.isArray(document.documentParticipants)
+              ? document.documentParticipants.map((participant: any) => ({
+                  ...participant,
+                  srAction: srActionValue,
+                  apiAction: participant?.apiAction ?? UserActionEnum.updated,
+                }))
+              : document.documentParticipants,
           };
         } else {
           let fileExtension: any;

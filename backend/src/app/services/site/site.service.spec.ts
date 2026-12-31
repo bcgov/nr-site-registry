@@ -1816,6 +1816,75 @@ describe('SiteService', () => {
       );
     });
 
+    it('approves pending document participants when a pending document is approved', async () => {
+      jest
+        .spyOn(siteDocumentParticsRepo, 'findOneByOrFail')
+        .mockResolvedValueOnce({
+          id: '15162',
+          sdocId: '5124',
+          psnorgId: '5342',
+          dprCode: 'ATH',
+          srAction: SRApprovalStatusEnum.PENDING,
+        } as any)
+        .mockResolvedValueOnce({
+          id: '15163',
+          sdocId: '5124',
+          psnorgId: '4695',
+          dprCode: 'REV',
+          srAction: SRApprovalStatusEnum.PENDING,
+        } as any);
+
+      await siteService.processDocuments(
+        [
+          {
+            id: '5124',
+            title: 'AMOCO GUIDELINES',
+            apiAction: UserActionEnum.UPDATED,
+            srAction: SRApprovalStatusEnum.PUBLIC,
+            documentParticipants: [
+              {
+                docParticId: '15162',
+                psnorgId: '5342',
+                dprCode: 'ATH',
+                srAction: SRApprovalStatusEnum.PENDING,
+              },
+              {
+                docParticId: '15163',
+                psnorgId: '4695',
+                dprCode: 'REV',
+                srAction: SRApprovalStatusEnum.PENDING,
+              },
+            ],
+          },
+        ],
+        { givenName: 'Test User' },
+        entityManager,
+        '2453',
+      );
+
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteDocs,
+        { id: '5124' },
+        expect.objectContaining({
+          srAction: SRApprovalStatusEnum.PUBLIC,
+        }),
+      );
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteDocPartics,
+        { id: '15162' },
+        expect.objectContaining({
+          srAction: SRApprovalStatusEnum.PUBLIC,
+        }),
+      );
+      expect(entityManager.update).toHaveBeenCalledWith(
+        SiteDocPartics,
+        { id: '15163' },
+        expect.objectContaining({
+          srAction: SRApprovalStatusEnum.PUBLIC,
+        }),
+      );
+    });
+
     it('adds each document participant with its own role when action is ADDED', async () => {
       await siteService.processDocuments(
         [

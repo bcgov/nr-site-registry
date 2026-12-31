@@ -637,12 +637,20 @@ const SRUpdates = () => {
       document,
       isApproved,
     );
+    const updatedParticipants = Array.isArray(document?.documentParticipants)
+      ? document.documentParticipants.map((participant: any) =>
+          getUpdateRecordForComponentTypes(participant, isApproved),
+        )
+      : document?.documentParticipants;
 
     delete updatedDocument?.whenCreated;
     delete updatedDocument?.whenUpdated;
     let saveDTO = {
       ...getDefaultObjectForSaving(),
-      documents: updatedDocument,
+      documents: {
+        ...updatedDocument,
+        documentParticipants: updatedParticipants,
+      },
     };
 
     dispatch(updateSiteDetailsForApproval(saveDTO));
